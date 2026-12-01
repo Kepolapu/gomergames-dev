@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com/v1/projects/gomer-games-dev/; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#2b3a55">
@@ -21,6 +21,7 @@
   <script defer src="celebrations.js"></script>
   <script defer src="game.js"></script>
   <script type="module" src="account-session.mjs"></script>
+  <script type="module" src="dev-bootstrap.mjs"></script>
 </head>
 <body class="is-home">
   <img id="round-background" class="round-background" alt="" aria-hidden="true" draggable="false" hidden>
@@ -28,7 +29,7 @@
   <main class="app">
     <header class="game-header">
       <div class="header-player">
-      <a id="account-link" class="avatar-square header-icon-button" href="/" hidden style="display:none" aria-hidden="true" tabindex="-1">
+      <a id="account-link" class="avatar-square header-icon-button" href="account.html" aria-label="Sign in or manage your Gomer Games account" title="Account">
         <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
           <circle cx="16" cy="10" r="5" />
           <path d="M6 27v-2a10 10 0 0 1 20 0v2Z" />
@@ -231,7 +232,7 @@
       <h2 id="delete-local-title">Delete all local data?</h2>
     </div>
     <p id="delete-local-description">This permanently removes your Word Search progress, gems, bonus words, and settings from this device. You’ll also be signed out of Gomer Games.</p>
-    <p id="delete-local-cloud">This cannot be undone.</p>
+    <p id="delete-local-cloud">Your account and cloud saves will not be deleted. This cannot be undone.</p>
     <p id="delete-local-message" role="status" aria-live="polite"></p>
     <div class="delete-local-actions">
       <button id="delete-local-cancel" class="button" type="button" autofocus>Cancel</button>

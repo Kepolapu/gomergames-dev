@@ -6,7 +6,7 @@
     // like missing storage so the game can fall back instead of failing to boot.
     let indexedDB = null;
     try { indexedDB = root.indexedDB; } catch { /* Unavailable storage. */ }
-    root.WordSearchStore = factory(indexedDB, root.WordSearchJourney);
+    root.WordSearchStore = factory(indexedDB, root.WordSearchJourney, {allowLegacyAccountMigration:false});
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (indexedDB, Journey, options) {
   'use strict';
@@ -32,8 +32,10 @@
   // Only that previously active account may supply a pre-shared device balance.
   let legacyAccountName = null;
   try {
-    const local = storage(), uid = local?.getItem('wordSearch.lastAccount.v1');
-    if (uid && local.getItem('wordSearch.shared.local.v1') !== '1') legacyAccountName = accountKey(uid);
+    if (options.allowLegacyAccountMigration !== false) {
+      const local = storage(), uid = local?.getItem('wordSearch.lastAccount.v1');
+      if (uid && local.getItem('wordSearch.shared.local.v1') !== '1') legacyAccountName = accountKey(uid);
+    }
   } catch { /* No usable account migration hint. */ }
   function resetMarker() {
     try {
@@ -174,7 +176,7 @@
         // delivering transaction events, including the abort event itself.
         if (abort) { try { transaction.abort(); } catch { /* It may have already committed. */ } }
         database.close();
-        if (!error) { resolve({ state, result }); return; }
+        if (!error) { resolve({ state, result, baseState: attemptedBase }); return; }
         const cause = failure(error, false);
         // A commit may have completed without its event reaching us. Preserve
         // the exact candidate and result rather than invoking change again.
@@ -361,7 +363,7 @@
     if (result && typeof result.then === 'function') throw new TypeError('Save mutations must be synchronous.');
     return { state, result };
   }
-  async function performUpdate(change, fallbackState, generation) {
+  async function performUpdate(change, fallbackState, generation, exclusiveLockHeld = false) {
     assertGeneration(generation);
     // Do not even invoke later mutations (including account writes or detach)
     // until the player explicitly reloads or clears local data.
@@ -385,9 +387,13 @@
       fallbackMirrorBase = mirror?.exists ? clone(mirror.state) : null;
       if (mirror?.exists && mirrorIsAuthority()) fallbackBase = mirrorBase(mirror.state);
     }
-    let outcome, storageFailure;
+    let outcome, storageFailure, databaseBase;
     if (!fallbackActive) {
-      try { outcome = await databaseUpdate(change, base, GUEST_KEY, generation); }
+      try {
+        const confirmed = await databaseUpdate(change, base, GUEST_KEY, generation);
+        databaseBase = confirmed.baseState;
+        outcome = { state: confirmed.state, result: confirmed.result };
+      }
       catch (error) {
         if (error.newerSave || error.mutationError || error.localReset || error.localConflict) throw error;
         assertGeneration(generation);
@@ -425,6 +431,11 @@
           if (persisted !== JSON.stringify(fallbackBase) && persisted !== JSON.stringify(base) && persisted !== JSON.stringify(outcome.state)) {
             throw latchConflict(base, outcome.state, current);
           }
+          // Another tab may have repaired the database since this tab entered
+          // fallback. Retain the verified current baseline even if this write
+          // fails, so the next mirror cannot revive obsolete provenance.
+          fallbackBase = clone(current);
+          databaseBase = fallbackBase;
           for (const key of Object.keys(current)) delete current[key];
           Object.assign(current, clone(outcome.state));
         }, fallbackBase || Journey.createState(), GUEST_KEY, generation);
@@ -441,9 +452,31 @@
       }
     }
     assertGeneration(generation);
+    // localStorage has no cross-tab compare-and-swap. Without an acquired
+    // exclusive lock, an unconfirmed write remains private memory progress.
+    let mirrorWritable = !fallbackActive || exclusiveLockHeld;
+    if (!fallbackActive && !exclusiveLockHeld) {
+      try {
+        const latest = readMirror(), local = storage();
+        if (latest.newer) throw newerSave();
+        if (latest.exists && local?.getItem(FALLBACK_KEY) === '1' &&
+            ![base, databaseBase, outcome.state].some(state => JSON.stringify(state) === JSON.stringify(latest.state))) {
+          // Detect a fallback published while this database write was pending.
+          // The committed candidate and the mirror are both recovery copies;
+          // this reread is a safeguard, not an atomic lock replacement.
+          fallbackBase = clone(databaseBase || base);
+          throw latchConflict(outcome.state, outcome.state, latest.state, 'localStorage');
+        }
+      } catch (error) {
+        if (error.localConflict) { report('conflict', error); throw error; }
+        if (error.newerSave) throw error;
+        storageFailure ||= error;
+        mirrorWritable = false;
+      }
+    }
     remember(outcome.state);
     let mirrorSaved = false;
-    try { mirrorSaved = writeMirror(outcome.state); }
+    try { if (mirrorWritable) mirrorSaved = writeMirror(outcome.state); }
     catch (error) { if (error.newerSave) throw error; storageFailure ||= error; }
     report(!fallbackActive || mirrorSaved ? 'device' : 'memory', storageFailure);
     return { ...outcome, mode: currentMode };
@@ -460,7 +493,7 @@
       const locks = Object.hasOwn(options, 'locks') ? options.locks : globalThis.navigator?.locks;
       if (!locks?.request) return performUpdate(change, fallbackState, generation);
       let entered = false;
-      return locks.request(`${GUEST_KEY}:store`, () => { entered = true; return performUpdate(change, fallbackState, generation); })
+        return locks.request(`${GUEST_KEY}:store`, () => { entered = true; return performUpdate(change, fallbackState, generation, true); })
         .catch(error => { if (!entered && error?.name === 'SecurityError') return performUpdate(change, fallbackState, generation); throw error; });
     };
     const pending = queue.then(run, run);
@@ -632,22 +665,30 @@
       database = await open();
     }
     return new Promise((resolve, reject) => {
-      let transaction, operationError;
+      let transaction, settled = false, timer;
+      const finish = (error, abort = false) => {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        // Abort before releasing the queue, even if no abort event arrives or
+        // the transaction committed without reporting completion.
+        if (abort) { try { transaction?.abort(); } catch { /* The outcome remains unconfirmed. */ } }
+        database.close();
+        if (error) reject(error); else resolve();
+      };
       try {
         assertResetOwner(generation);
         const names = Array.from(database.objectStoreNames);
         transaction = database.transaction(names, 'readwrite');
-        transaction.oncomplete = () => { database.close(); resolve(); };
-        transaction.onabort = () => { database.close(); reject(operationError || transaction.error || new Error('The saved progress could not be cleared.')); };
+        transaction.oncomplete = () => finish();
+        transaction.onabort = () => finish(transaction.error || new Error('The saved progress could not be cleared.'));
         transaction.onerror = () => {};
+        timer = setTimeout(() => finish(Object.assign(new Error('Progress storage did not finish clearing.'),
+          { name: 'TimeoutError' }), true), TRANSACTION_TIMEOUT_MS);
         // Explicit deletion also clears records introduced by newer releases.
         for (const name of names) transaction.objectStore(name).clear();
         transaction.objectStore('state').put(state, 'current');
       } catch (error) {
-        operationError = error;
-        if (transaction) {
-          try { transaction.abort(); } catch { database.close(); reject(error); }
-        } else { database.close(); reject(error); }
+        finish(error, true);
       }
     });
   }
@@ -671,6 +712,18 @@
       request.onblocked = () => {};
     });
   }
+  async function listDatabases() {
+    if (!indexedDB?.databases) throw new Error('Saved databases could not be listed for complete deletion.');
+    let timer;
+    try {
+      // Enumeration cannot be cancelled. Promise.race consumes late failures;
+      // its result must never resume deletion after the reset has failed.
+      return await Promise.race([indexedDB.databases(), new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error('Saved databases did not finish listing.'),
+          { name: 'TimeoutError' })), options.resetTimeoutMs || OPEN_TIMEOUT_MS);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
   async function performClear(generation) {
     assertResetOwner(generation);
     const local = storage(), state = Journey.createState(), errors = [];
@@ -684,11 +737,16 @@
       }
     } catch (error) { errors.push(error); }
     try {
-      if (!indexedDB?.databases) throw new Error('Saved databases could not be listed for complete deletion.');
-      for (const database of await indexedDB.databases()) {
+      for (const database of await listDatabases()) {
         if (database.name?.startsWith('wordSearch.account.v4.')) names.add(database.name);
       }
-    } catch (error) { errors.push(error); }
+    } catch (cause) {
+      // Without the complete inventory, do not partially clear progress or
+      // declare success while an unknown legacy account save remains.
+      const error = resetError('Saved databases could not be listed for complete deletion.');
+      error.causes = [cause];
+      throw error;
+    }
     assertResetOwner(generation);
     for (const key of keys) {
       try { local.removeItem(key); if (local.getItem(key) !== null) throw new Error(`Could not delete ${key}.`); }

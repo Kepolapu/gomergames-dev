@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mode": "hosted",
+  "accountsEnabled": true,
+  "offlineEnabled": true,
+  "firebase": {
+    "apiKey": "AIzaSyCSbPmqqev8sxtn0lKDVYVbRkP6QCL76YY",
+    "authDomain": "gomer-games-dev.firebaseapp.com",
+    "projectId": "gomer-games-dev",
+    "appId": "1:71323788527:web:974e7a3f7bc01df84ea71a",
+    "messagingSenderId": "71323788527"
+  }
+}

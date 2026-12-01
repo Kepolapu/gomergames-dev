@@ -214,7 +214,7 @@
         repaintSave(); renderCloud(); return;
       }
       const controller = window.WordSearchCloud.create({
-        Journey, uid, store: activeStore,
+        Journey, uid, projectId:'gomer-games-dev', store: activeStore,
         transport: window.WordSearchAccount.transport(uid),
         allowSync: () => epoch === saveEpoch && latestAccount.status === 'verified' && latestAccount.uid === uid,
         onStatus: detail => {

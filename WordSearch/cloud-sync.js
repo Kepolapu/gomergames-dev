@@ -118,7 +118,7 @@
   }
 
   function create({ Journey, store, transport, uid, onStatus = () => {}, onChange = () => {}, allowSync = () => true,
-    locks = globalThis.navigator?.locks, storage, retry = {} }) {
+    locks = globalThis.navigator?.locks, storage, retry = {}, projectId = '' }) {
     if (!Journey || !store || !transport || typeof uid !== 'string' || !uid) throw new TypeError('Cloud synchronization needs an account and a local store.');
     let active = true, ready = true, flight = null, choice = null, lastStatus = 'checking', resync = false;
     let checkpointRequested = false;
@@ -153,12 +153,12 @@
     function checkpointMarker() {
       try {
         const marker = JSON.parse(checkpointStorage()?.getItem(checkpointKey) || 'null');
-        return marker?.uid === uid && typeof marker.token === 'string' ? marker : null;
+        return marker?.uid === uid && (!projectId || marker.projectId === projectId) && typeof marker.token === 'string' ? marker : null;
       } catch { return null; }
     }
     function retainCheckpoint() {
       checkpointRequested = true;
-      try { checkpointStorage()?.setItem(checkpointKey, JSON.stringify({ uid, token: newID() })); }
+      try { checkpointStorage()?.setItem(checkpointKey, JSON.stringify({ uid, ...(projectId ? {projectId} : {}), token: newID() })); }
       catch { /* The live intent remains; unavailable storage cannot block play. */ }
     }
     function clearCheckpoint(marker) {
@@ -182,7 +182,7 @@
       const value = state?._cloud;
       // This is one shared device snapshot. A previous account's pending write
       // must never become an operation against the newly signed-in account.
-      if (!value || value.uid !== uid) return null;
+      if (!value || value.uid !== uid || projectId && value.projectId !== projectId) return null;
       assert([1, 2].includes(value.version) && typeof value.initialized === 'boolean' && typeof value.dirty === 'boolean' &&
         typeof value.baseWriteId === 'string' && (!value.baseWriteId || WRITE_ID.test(value.baseWriteId)) &&
         (value.version === 1 || typeof value.uploadRequested === 'boolean'), 'Invalid account synchronization journal.');
@@ -201,7 +201,7 @@
     const wantsUpload = metadata => metadata?.version === 1
       ? metadata.dirty && !metadata.pending : metadata?.uploadRequested === true;
     function journal(baseWriteId = '', dirty = true, uploadRequested = false, initialized = true) {
-      return { version: 2, uid, initialized, baseWriteId, dirty, uploadRequested, pending: null };
+      return { version: 2, uid, ...(projectId ? {projectId} : {}), initialized, baseWriteId, dirty, uploadRequested, pending: null };
     }
     function editableMeta(state) {
       let value = meta(state);
@@ -249,7 +249,7 @@
       if (raw === null) return null;
       assert(object(raw) && [1, 2].includes(raw.schemaVersion) && WRITE_ID.test(raw.writeId) && typeof raw.parentWriteId === 'string' &&
         (!raw.parentWriteId || WRITE_ID.test(raw.parentWriteId)), 'Invalid cloud save.');
-      if (raw.schemaVersion === 1 && raw.state?.version === 4) {
+      if (!projectId && raw.schemaVersion === 1 && raw.state?.version === 4) {
         return { ...raw, schemaVersion: 2, retired: true, state: serialize(Journey.resetCampaign(raw.state)) };
       }
       assert(raw.schemaVersion === 2, 'This cloud generation has been retired.');

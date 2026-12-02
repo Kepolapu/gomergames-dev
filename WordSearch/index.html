@@ -73,6 +73,7 @@
         <button id="home-play" class="button primary-button home-play" disabled>Play</button>
         <button id="home-difficulty" class="home-difficulty" type="button" aria-haspopup="dialog" aria-controls="library-dialog" title="Choose difficulty and puzzle" disabled>Easy difficulty</button>
         <p id="home-round" class="home-round"></p>
+          <p id="offline-readiness" class="home-round" role="status" aria-live="polite" hidden></p>
       </div>
     </section>
     <div id="game-layout" class="game-layout" aria-busy="true" hidden>
@@ -222,6 +223,10 @@
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading">
       <h2 id="settings-title">Settings</h2>
+      <dl class="settings-find-stats" aria-label="Word Search statistics">
+        <div><dt>Total words found</dt><dd id="total-words-found">0</dd></div>
+        <div><dt>Bonus words found</dt><dd id="bonus-words-found">0</dd></div>
+      </dl>
       <button class="icon-button close-dialog" aria-label="Close">×</button>
     </div>
     <button id="settings-cloud-save" class="button cloud-settings-button" type="button" aria-haspopup="dialog" aria-controls="cloud-dialog" hidden>Cloud save</button>

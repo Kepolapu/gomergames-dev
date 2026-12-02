@@ -677,7 +677,13 @@
     const entry = library.find(item => item.id === id);
     return entry ? entry.category : 'Choose a round from Home';
   }
+  function renderFindStats() {
+    const { total, bonus } = Journey.findStats(saved);
+    $('total-words-found').textContent = total.toLocaleString();
+    $('bonus-words-found').textContent = bonus.toLocaleString();
+  }
   function renderHome() {
+    if ($('settings-dialog').open) renderFindStats();
     if (!catalog) return;
     const difficulty = saved.activeDifficulty;
     const target = Journey.continueId(saved, catalog, difficulty, puzzle?.difficulty === difficulty ? puzzle.id : '');
@@ -1422,6 +1428,7 @@
   });
   $('library-button').addEventListener('click', () => {
     cancelSelection();
+    renderFindStats();
     if (!$('settings-dialog').open) $('settings-dialog').showModal();
     placeBanners();
   });

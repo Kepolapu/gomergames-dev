@@ -5,7 +5,7 @@ importScripts('category-backgrounds.js');
 
 const APP_SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `wordsearch-dev-${encodeURIComponent(APP_SCOPE.pathname)}-`;
-const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b`;
+const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b-offline-readiness-1-find-stats-1`;
 // Keep a frozen copy of the installed game apart from network-first runtime
 // updates. A newer file fetched by another tab must not change an offline page.
 const INSTALLED_CACHE_NAME = `${CACHE_NAME}-installed`;
@@ -167,6 +167,29 @@ self.addEventListener('install', (event) => {
     // Installing can finish after play starts, especially in the Android app.
     // Taking over now would replace its offline bundle during a live round.
   })());
+});
+
+async function offlineBundleIsReady() {
+  if (!await caches.has(INSTALLED_CACHE_NAME)) return false;
+  const installed = await caches.open(INSTALLED_CACHE_NAME);
+  const [ledger, catalog, keys] = await Promise.all([
+    installed.match(BUNDLE_METADATA_URL).then(r => r?.json()),
+    installed.match(MANIFEST_URL).then(r => r?.json()),
+    installed.keys(),
+  ]);
+  if (!validLedger(ledger) || catalog?.version !== 2 ||
+      catalog.catalogGeneration !== 'replacement-v1' ||
+      !Array.isArray(catalog.seeds) || !catalog.seeds.length) return false;
+  const paths = new Set(keys.map(request => request.url));
+  return [...STATIC_FILES, ...catalog.seeds.map(seed => seed.path)]
+    .every(file => paths.has(new URL(file, APP_SCOPE).href));
+}
+self.addEventListener('message', event => {
+  const port = event.ports[0];
+  if (event.data?.type !== 'wordsearch-check-offline' || !port) return;
+  event.waitUntil(offlineBundleIsReady().catch(() => false).then(ready => {
+    port.postMessage({type:'wordsearch-offline-status', ready});
+  }));
 });
 
 self.addEventListener('activate', (event) => {

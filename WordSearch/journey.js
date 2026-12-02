@@ -424,7 +424,17 @@
     return state;
   }
 
-  return Object.freeze({ VERSION, RESET_EPOCH, resetCampaign, GEMS_PER_COMPLETION, GEMS_PER_CHEST,
+  function findStats(state) {
+    let total = 0, bonus = 0;
+    for (const map of Object.values(state.maps)) {
+      // Entries are unique within a saved map. Do not collapse hits across maps.
+      bonus += map.bonusWords.length;
+      total += map.words.length + map.bonusWords.length;
+    }
+    return { total, bonus };
+  }
+
+  return Object.freeze({ VERSION, RESET_EPOCH, resetCampaign, GEMS_PER_COMPLETION, GEMS_PER_CHEST, findStats,
     CATEGORY_REQUIREMENT, CATEGORY_COST, DIFFICULTIES,
     createState, isNewer, normalizeState, signature, visit, setDifficulty, discover,
     chestProgress, openChest, resumeId, catalog, track, progressionBaseline,

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Card Deck · Gomer Games Dev</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./deck.mjs"></script>
+</head>
+<body>
+<main>
+<a class="back" href="/">‹ Dev Hub</a>
+<header><h1>Card Deck</h1><p>Draw a card. See what comes up next.</p></header>
+<section aria-label="Card table">
+<div id="card" class="card facedown" aria-hidden="true">
+<span id="corner" class="corner"></span><span id="face" class="face">♠</span><span id="other" class="corner other"></span>
+</div>
+<p id="status" role="status" aria-live="polite" aria-atomic="true">Deck ready. 52 cards left.</p>
+<div class="controls"><button type="button" id="draw">Draw card</button><button type="button" id="shuffle">Reshuffle</button></div>
+</section>
+<p class="rule">Reshuffle puts all 52 cards back in the deck.</p>
+</main>
+</body>
+</html>

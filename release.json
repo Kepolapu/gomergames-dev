@@ -2,10 +2,6 @@
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "CNAME": "ca824cc6bac6686477e7acef34a2612daaf3c1062a298a0331abeacc172cf37f",
-    "PulseGrid/engine.js": "7a83b57ec6c3d0b7509d4d031f9d1cad1fa0f41d4f32a029ae658185577d7b65",
-    "PulseGrid/game.js": "bb71ad035762708b052608b23e62e010b8d9c805797ba58049134dd51e2d2a64",
-    "PulseGrid/index.html": "26350e2fb1d7233790b0ff1a13d94efb5788a518822b4b61b6440fc2f88c14ae",
-    "PulseGrid/styles.css": "e8b47f6bda87789c83c45de46e90ab54c59dd183dda2a5e67df29a2a4af1dc1d",
     "WordSearch/account-session.mjs": "dc84fb1d170058fc7b23da35464f767b6e0efa379805f1d67eadb39d6e837f45",
     "WordSearch/account.html": "affcab9195acf3e8b326137b2db9b888c3b33b071ec3aa810116044fa3ec8883",
     "WordSearch/assets/bonus-gift-v1-320.png": "45b374ee19a4448c114dc8c4cfcc75a0c84b2fdd26433c6c9240aa2f0728ef8d",
@@ -346,21 +342,23 @@
     "WordSearch/styles.css": "0d62d3e096dce080f7a2c44831641e43f39135bfa23c80c96e7928addf1b1324",
     "WordSearch/sw.js": "a99534e34204d7a55573788005b68f10e0371855f9b3f317c609186a424c325b",
     "WordSearch/vendor/firebase-sdk.mjs": "50269ba0a97cd32ea9b8221cd53b643221ce0ea9cbf718fa19042f0a03b59575",
-    "index.html": "f249d353c25cdadae6c2abbaab1761779674aada3c99ea161c48d582600eca42"
+    "index.html": "f439469cc4a5e31ded56b89dacf6896e32c287ed10cb325b3f9894961ceb20e1",
+    "CardDeck/index.html": "ff7084e64383618cb11fb373c19170af51bca0e0977c4a492245737526a27f67",
+    "CardDeck/style.css": "5b54dae167df62216370e9a1808fc363260239f0af4a4cf63482221f5494968b",
+    "CardDeck/deck.mjs": "7bcafcd01d8a8de301bdf13e6a96a0e171147d68e9878b6bfe9dc7670466f003"
   },
   "mode": "hosted",
   "projectId": "gomer-games-dev",
   "schemaVersion": 2,
   "sourceCommit": "19a0f5b1237f5ed27b703a49a6fb78a445441481",
   "games": {
-    "PulseGrid": {
-      "path": "/PulseGrid/",
+    "CardDeck": {
+      "path": "/CardDeck/",
       "mode": "browser-local",
       "files": {
-        "index.html": "26350e2fb1d7233790b0ff1a13d94efb5788a518822b4b61b6440fc2f88c14ae",
-        "styles.css": "e8b47f6bda87789c83c45de46e90ab54c59dd183dda2a5e67df29a2a4af1dc1d",
-        "game.js": "bb71ad035762708b052608b23e62e010b8d9c805797ba58049134dd51e2d2a64",
-        "engine.js": "7a83b57ec6c3d0b7509d4d031f9d1cad1fa0f41d4f32a029ae658185577d7b65"
+        "index.html": "ff7084e64383618cb11fb373c19170af51bca0e0977c4a492245737526a27f67",
+        "style.css": "5b54dae167df62216370e9a1808fc363260239f0af4a4cf63482221f5494968b",
+        "deck.mjs": "7bcafcd01d8a8de301bdf13e6a96a0e171147d68e9878b6bfe9dc7670466f003"
       }
     }
   }

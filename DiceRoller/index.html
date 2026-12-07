@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dice Roller</title><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="description" content="Tap a twenty-sided die to roll.">
+<link rel="stylesheet" href="./style.css">
+<main><h1>Dice Roller</h1><p class="hint" id="hint">Tap the d20 to roll.</p>
+<button type="button" aria-label="Roll the twenty-sided die" aria-describedby="hint" id="die">
+<svg viewBox="0 0 240 242" aria-hidden="true" focusable="false">
+<path fill="#60a3d7" stroke="#cfebff" stroke-width="4" stroke-linejoin="round" d="M120 8 221 62 221 178 120 234 19 178 19 62Z"/>
+<path fill="#386ea6" d="M120 8 55 162 19 62Z M120 8 185 162 221 62Z"/>
+<path fill="#2b548b" d="M19 178 55 162 120 234Z M221 178 185 162 120 234Z"/>
+<path fill="#24537e" stroke="#a8daff" stroke-width="3" stroke-linejoin="round" d="M120 8 55 162 185 162Z"/>
+<path fill="#447faf" stroke="#a8daff" stroke-width="3" stroke-linejoin="round" d="M55 162 120 234 185 162Z"/>
+<path stroke="#a8daff" stroke-width="2" fill="none" d="M19 62 55 162 19 178 M221 62 185 162 221 178"/>
+<text id="face" x="120" y="142" text-anchor="middle" fill="#fff">20</text>
+</svg></button>
+<p id="result" class="sr-only" role="status" aria-live="polite" aria-atomic="true">Ready to roll.</p>
+</main><script src="./roll.js"></script></html>

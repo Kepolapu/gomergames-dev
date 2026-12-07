@@ -342,10 +342,13 @@
     "WordSearch/styles.css": "15a0cd1fa069b11b3c643b450d858c271d6acd862af8a99d61b02c05fb1a3a3d",
     "WordSearch/sw.js": "9c888776a7bc179c8abe43a3dc61c8bc4c989178f59d86f0c2d61ce40f97c306",
     "WordSearch/vendor/firebase-sdk.mjs": "50269ba0a97cd32ea9b8221cd53b643221ce0ea9cbf718fa19042f0a03b59575",
-    "index.html": "f439469cc4a5e31ded56b89dacf6896e32c287ed10cb325b3f9894961ceb20e1",
-    "CardDeck/index.html": "ff7084e64383618cb11fb373c19170af51bca0e0977c4a492245737526a27f67",
-    "CardDeck/style.css": "5b54dae167df62216370e9a1808fc363260239f0af4a4cf63482221f5494968b",
-    "CardDeck/deck.mjs": "7bcafcd01d8a8de301bdf13e6a96a0e171147d68e9878b6bfe9dc7670466f003"
+    "index.html": "7de1ea328b36e6c4e5adb92cec55d2efdf7c90ec1709743668f86004fdbbfbb6",
+    "CardDeck/index.html": "04a7b61192015ae97c3b898ebe27f1e39c754d3227c3bcc6cef747c5c14805e1",
+    "CardDeck/style.css": "b475f1d575fe27f4f2bc8c5548d32362a44f27feec8ca6d10e2833b48ba98ce5",
+    "CardDeck/deck.mjs": "02b55228dfdf6aac15f3beaacaf859d797013d05c43deea2697b3db4a54deccf",
+    "DiceRoller/index.html": "5c60613d25a91cd5d17730375f36e5bc71d8275a899b0bc06e4ca7394f2cfef9",
+    "DiceRoller/style.css": "1f020ee05e7206725a26a9234e2654ca771be383c52f07b8ea2d6bb6ea86ee79",
+    "DiceRoller/roll.js": "954a8a8d65bb80f907a627b1b9a50d09f0b54bd2ac46733d694246c512ada68d"
   },
   "mode": "hosted",
   "projectId": "gomer-games-dev",
@@ -357,8 +360,17 @@
       "mode": "browser-local",
       "files": {
         "index.html": "04a7b61192015ae97c3b898ebe27f1e39c754d3227c3bcc6cef747c5c14805e1",
-        "style.css": "c5dc02fc2a8eee1219c89cfaf8d7a9b2acabbc8ed15866feb3f37ffbd1eb5593",
+        "style.css": "b475f1d575fe27f4f2bc8c5548d32362a44f27feec8ca6d10e2833b48ba98ce5",
         "deck.mjs": "02b55228dfdf6aac15f3beaacaf859d797013d05c43deea2697b3db4a54deccf"
+      }
+    },
+    "DiceRoller": {
+      "path": "/DiceRoller/",
+      "mode": "browser-local",
+      "files": {
+        "index.html": "5c60613d25a91cd5d17730375f36e5bc71d8275a899b0bc06e4ca7394f2cfef9",
+        "style.css": "1f020ee05e7206725a26a9234e2654ca771be383c52f07b8ea2d6bb6ea86ee79",
+        "roll.js": "954a8a8d65bb80f907a627b1b9a50d09f0b54bd2ac46733d694246c512ada68d"
       }
     }
   }

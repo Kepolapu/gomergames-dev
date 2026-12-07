@@ -21,3 +21,25 @@ button{width:min(76vw,27rem,max(6rem,calc(100dvh - 9rem)));padding:.35rem}
 @media (orientation:landscape) and (max-height:565px) and (min-width:500px){
  main{grid-template-rows:auto auto auto}.picker{grid-column:1;grid-row:3;align-self:start;margin-top:0}main #die{grid-row:1/4;width:min(45vw,24rem,calc(100dvh - 2rem))}
 }
+
+.picker-row{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:.25rem 0 .45rem}
+.picker-row .picker{margin:0}
+.dice-stage{display:grid;grid-template-columns:1fr;align-items:center;justify-content:center;gap:.4rem}
+#die[data-quantity="2"] .dice-stage{grid-template-columns:repeat(2,minmax(0,1fr))}
+#die:is([data-quantity="3"],[data-quantity="4"],[data-quantity="5"]) .dice-stage{grid-template-columns:repeat(3,minmax(0,1fr))}
+#die:not([data-quantity="1"]){width:min(100%,30rem,max(12rem,calc((100dvh - 12rem)*1.45)))}
+.total{font-variant-numeric:tabular-nums;font-size:1.1rem;font-weight:750;margin:.22rem 0 0}
+@media (orientation:landscape) and (max-height:565px) and (min-width:500px){
+ main{grid-template-rows:auto auto auto auto}.picker-row{grid-column:1;grid-row:3;align-self:start}.picker-row .picker{margin:0}
+ main #die{grid-row:1/5}.total{grid-column:1;grid-row:4;align-self:start}
+ main #die:not([data-quantity="1"]){width:min(47vw,27rem)}
+}
+
+#open-log,#close-log{width:auto;min-height:44px;padding:.35rem .6rem;border:1px solid #8ca9c8;border-radius:.55rem;color:#eaf5ff;background:#182c42;font:700 .88rem system-ui}
+#roll-log{width:min(31rem,calc(100% - 1.4rem));max-height:82dvh;overflow:auto;margin:auto;border:1px solid #9cc3e6;border-radius:1rem;background:#182c42;color:#eaf5ff;padding:1rem;text-align:left}
+#roll-log::backdrop{background:#0b111bdc}
+.log-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}.log-header h2{margin:0;font-size:1.2rem}
+#log-description{color:#c7d5e5;font-size:.88rem}
+#roll-entries{list-style:none;padding:0;margin:.5rem 0 0}
+#roll-entries li{border-top:1px solid #526d88;padding:.5rem 0;overflow-wrap:anywhere}
+#roll-entries time{display:block;color:#c7d5e5;font-size:.84rem;margin-bottom:.14rem}

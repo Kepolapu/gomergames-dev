@@ -3,8 +3,15 @@
 <title>Dice Roller</title><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="description" content="Tap a twenty-sided die to roll.">
 <link rel="stylesheet" href="./style.css">
 <main><h1>Dice Roller</h1><p class="hint" id="hint">Tap the die to roll.</p>
-<label for="die-kind" class="picker">Die <select id="die-kind"><option value="20">D20</option><option value="6">D6</option></select></label>
+<div class="picker-row">
+<label for="die-kind" class="picker">Die <select id="die-kind" aria-label="Die"><option value="20">D20</option><option value="6">D6</option></select></label>
+<label for="die-count" class="picker">Quantity <select id="die-count" aria-label="Quantity"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<button type="button" id="open-log" aria-haspopup="dialog">Roll log</button>
+</div>
 <button type="button" aria-label="Roll the twenty-sided die" aria-describedby="hint" id="die">
-<svg id="die-drawing" viewBox="0 0 240 242" aria-hidden="true" focusable="false"></svg></button>
+<span class="dice-stage" id="dice-stage" aria-hidden="true"></span></button>
+<p id="total" class="total" hidden></p>
 <p id="result" class="sr-only" role="status" aria-live="polite" aria-atomic="true">Ready to roll.</p>
+<dialog id="roll-log" aria-labelledby="log-title"><div class="log-header"><h2 id="log-title">Player roll log</h2><button type="button" id="close-log" autofocus>Close</button></div>
+<p id="log-description">Stored on this device. Most recent rolls first.</p><ol id="roll-entries"></ol></dialog>
 </main><script src="./roll.js"></script></html>

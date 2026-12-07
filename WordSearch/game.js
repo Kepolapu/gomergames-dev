@@ -1894,17 +1894,6 @@
   });
   $('retry-button').addEventListener('click', () => { $('load-error').hidden = true; placeBanners(); retryAction(); });
 
-  function showReplacementNotice() {
-    const notice = $('replacement-notice');
-    let dismissed = false;
-    try { dismissed = localStorage.getItem('wordSearch.replacementNotice.v1') === Journey.RESET_EPOCH; } catch { /* Visible for this session. */ }
-    notice.hidden = dismissed;
-  }
-  $('replacement-notice-dismiss').addEventListener('click', () => {
-    $('replacement-notice').hidden = true;
-    try { localStorage.setItem('wordSearch.replacementNotice.v1', Journey.RESET_EPOCH); } catch { /* Dismissed for this page. */ }
-  });
-
   async function boot() {
     const request = ++loadNumber;
     $('load-error').hidden = true;
@@ -1930,7 +1919,6 @@
         if (request !== loadNumber) return;
       }
       renderLibrary(); renderBonus(); showScreen('home');
-      showReplacementNotice();
       // Old storage cleanup is optional and must never delay Play or Resume.
       if (databaseReady && !accountUid) void window.WordSearchStore.removeLegacy?.().catch(() => {});
       // The game always opens on Home. Older releases put ?seed= in the address;

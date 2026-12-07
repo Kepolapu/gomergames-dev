@@ -452,6 +452,3 @@ dialog .save-notice:not(:empty) { margin: -8px 0 16px; }
   .home-letter-grid span { font-size: 18px; }
   .home-identity h1 { font-size: 40px; }
 }
-
-.replacement-notice { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 100; max-width: 38rem; margin: auto; padding: 1rem; border-radius: 1rem; background: #fff; color: #24344b; box-shadow: 0 4px 24px #0006; }
-.replacement-notice[hidden] { display: none; }

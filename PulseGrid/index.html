@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d27">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Slide, match, and make room. A quick puzzle arcade game with a calmer practice mode.">
+  <title>Pulse Grid</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101d27'/%3E%3Cpath d='M12 34h12l7-17 8 31 6-14h7' fill='none' stroke='%239af3ca' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./" aria-label="Pulse Grid home"><span class="brand-icon" aria-hidden="true">∿</span> PULSE GRID</a>
+    <span class="sandbox-label">PLAYGROUND / 01</span>
+    <button class="icon-button" id="sound" aria-label="Turn sound on" aria-pressed="false">Sound off</button>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">A LITTLE ORDER. A LITTLE CHAOS.</p>
+      <h1 id="title">Find your<br><span>flow.</span></h1>
+      <p class="lead">Make a match.<br>Make some room.<br>Stay one pulse ahead.</p>
+      <div class="mode-picker" role="group" aria-label="Game mode">
+        <button class="mode active" data-mode="arcade" aria-pressed="true">Arcade</button>
+        <button class="mode" data-mode="practice" aria-pressed="false">Practice</button>
+      </div>
+      <p class="mode-description" id="mode-description">Two new tiles every pulse.<br>A little faster as you go.</p>
+      <div class="instructions">
+        <h2>The rhythm</h2>
+        <p><span class="instruction-icon">01</span> Tap a tile, then a neighboring empty space. Or swipe one step.</p>
+        <p><span class="instruction-icon">02</span> Line up 3+ matching symbols horizontally or vertically.</p>
+        <p><span class="instruction-icon">03</span> Clear on consecutive moves for a score multiplier.</p>
+      </div>
+      <p class="keyboard-note">Keyboard: arrows to navigate · Enter to select or move · Esc to pause</p>
+    </section>
+    <section class="playfield" aria-label="Pulse Grid game">
+      <div class="scoreboard">
+        <div><span class="stat-label">SCORE</span><strong id="score">0</strong></div>
+        <div><span class="stat-label">BEST <span id="best-mode">/ ARCADE</span></span><strong class="best-score" id="best">0</strong></div>
+        <div class="level-stat"><span class="stat-label">LEVEL</span><strong id="level">01</strong></div>
+      </div>
+      <div class="board-frame">
+        <div class="board-topline"><span id="board-label">YOUR NEXT SMALL VICTORY</span><span id="occupancy">17 / 42</span></div>
+        <div class="board" id="board" role="group" aria-label="Game board. Select a tile, then an adjacent empty cell."></div>
+        <div class="overlay" id="overlay">
+          <div class="overlay-content">
+            <div class="orb" aria-hidden="true">∿</div>
+            <p class="eyebrow" id="overlay-kicker">GET INTO THE GROOVE</p>
+            <h2 id="overlay-title">Room to move.</h2>
+            <p id="overlay-description">Slide matching tiles into lines of three.<br>Keep clearing. Keep breathing.</p>
+            <button class="primary-button" id="play">Let's play</button>
+            <span class="overlay-footnote" id="overlay-footnote">No downloads. Just one more round.</span>
+          </div>
+        </div>
+      </div>
+      <div class="pulse-panel">
+        <div class="pulse-heading"><span id="pulse-label">NEXT PULSE</span><span id="countdown">6.8s</span></div>
+        <div class="pulse-track" role="progressbar" aria-label="Time until next pulse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="pulse-track"><div id="pulse-fill"></div></div>
+        <div class="pulse-bottom"><div class="next-tiles"><span>UP NEXT</span><div id="queue" aria-label="Upcoming tiles"></div></div><button id="pause" class="text-button" disabled>Pause</button><button id="add" class="text-button" disabled>Add tiles</button></div>
+      </div>
+      <div class="feedback-row"><p id="feedback" role="status" aria-live="polite">A fresh board. A clear head.</p><button id="restart" class="text-button">New game</button></div>
+    </section>
+  </main>
+  <footer class="footer"><span>SLIDE. MATCH. EXHALE.</span><span>Made for your next little break.</span></footer>
+</body>
+</html>

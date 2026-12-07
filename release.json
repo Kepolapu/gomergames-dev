@@ -346,9 +346,9 @@
     "CardDeck/index.html": "04a7b61192015ae97c3b898ebe27f1e39c754d3227c3bcc6cef747c5c14805e1",
     "CardDeck/style.css": "b475f1d575fe27f4f2bc8c5548d32362a44f27feec8ca6d10e2833b48ba98ce5",
     "CardDeck/deck.mjs": "02b55228dfdf6aac15f3beaacaf859d797013d05c43deea2697b3db4a54deccf",
-    "DiceRoller/index.html": "b5603a05fc980ace39c76c35f79be7276a9691a052eb119987b58a1da48c7f89",
-    "DiceRoller/style.css": "b3ade8920a9ede42775081c46b687ec6b80501c5bb86c3656294ebb85916b325",
-    "DiceRoller/roll.js": "4ece7ce79b2b8a775d025cd08a81eb471a3ada36f541b5fdaaf6789f28759f0d"
+    "DiceRoller/index.html": "b274b3a9005c0e9adcd4ed99732326430b0133b6272c2c344ae6d865ff6904de",
+    "DiceRoller/style.css": "5353083b732b80bb346568c9c800ca2ccdf61cbd1b0fc9cba39d9e8107f9488d",
+    "DiceRoller/roll.js": "57cae7bee707ae58b0e85899d7dddf7d1b5ad99fffd7fc89d0e421a782c1d825"
   },
   "mode": "hosted",
   "projectId": "gomer-games-dev",
@@ -368,9 +368,9 @@
       "path": "/DiceRoller/",
       "mode": "browser-local",
       "files": {
-        "index.html": "b5603a05fc980ace39c76c35f79be7276a9691a052eb119987b58a1da48c7f89",
-        "style.css": "b3ade8920a9ede42775081c46b687ec6b80501c5bb86c3656294ebb85916b325",
-        "roll.js": "4ece7ce79b2b8a775d025cd08a81eb471a3ada36f541b5fdaaf6789f28759f0d"
+        "index.html": "b274b3a9005c0e9adcd4ed99732326430b0133b6272c2c344ae6d865ff6904de",
+        "style.css": "5353083b732b80bb346568c9c800ca2ccdf61cbd1b0fc9cba39d9e8107f9488d",
+        "roll.js": "57cae7bee707ae58b0e85899d7dddf7d1b5ad99fffd7fc89d0e421a782c1d825"
       }
     }
   }

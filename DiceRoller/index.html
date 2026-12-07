@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dice Roller</title><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="description" content="Tap a twenty-sided die to roll.">
 <link rel="stylesheet" href="./style.css">
-<main><h1>Dice Roller</h1><p class="hint" id="hint">Tap the die to roll.</p>
+<main><section class="quick" aria-label="Quick roll"><h1>Dice Roller</h1><p class="hint" id="hint">Tap the die to roll.</p>
 <div class="picker-row">
 <label for="die-kind" class="picker">Die <select id="die-kind" aria-label="Die"><option value="20">D20</option><option value="6">D6</option></select></label>
 <label for="die-count" class="picker">Quantity <select id="die-count" aria-label="Quantity"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
@@ -10,7 +10,19 @@
 </div>
 <button type="button" aria-label="Roll the twenty-sided die" aria-describedby="hint" id="die">
 <span class="dice-stage" id="dice-stage" aria-hidden="true"></span></button>
-<p id="total" class="total" hidden></p>
+<p id="total" class="total" hidden></p></section>
+<details class="hand" id="hand">
+<summary><span>Hand</span><span id="hand-summary">No dice added</span></summary>
+<div class="hand-body">
+<p class="hand-help">Add up to five D20s or D6s. Uncheck a die to leave it out of the next roll.</p>
+<div class="hand-tools">
+<label for="hand-type" class="picker">Add die <select id="hand-type" aria-label="Die to add"><option value="20">D20</option><option value="6">D6</option></select></label>
+<button type="button" id="add-hand">Add to Hand</button>
+<button type="button" id="roll-hand" disabled>Roll Hand</button>
+</div>
+<ul id="hand-dice" aria-label="Dice in hand"></ul>
+<p id="hand-total" class="total" hidden></p>
+</div></details>
 <p id="result" class="sr-only" role="status" aria-live="polite" aria-atomic="true">Ready to roll.</p>
 <dialog id="roll-log" aria-labelledby="log-title"><div class="log-header"><h2 id="log-title">Player roll log</h2><button type="button" id="close-log" autofocus>Close</button></div>
 <p id="log-description">Stored on this device. Most recent rolls first.</p><ol id="roll-entries"></ol></dialog>

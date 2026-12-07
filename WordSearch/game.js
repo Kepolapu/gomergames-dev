@@ -333,6 +333,155 @@
     placeBanners();
   }
 
+  const LETTER_SIZE_KEY = 'wordSearch.letterSize.v1';
+  const MIN_LETTER_STEP = -3, MAX_LETTER_STEP = 5;
+  let requestedLetterStep = 0, effectiveLetterStep = 0, maximumLetterStep = MAX_LETTER_STEP;
+  let letterMeasurementKey = '', measuredPuzzle = null;
+  let letterCanvas, letterContext;
+  try {
+    const stored = Number(localStorage.getItem(LETTER_SIZE_KEY));
+    if (Number.isInteger(stored)) requestedLetterStep = Math.max(MIN_LETTER_STEP, Math.min(MAX_LETTER_STEP, stored));
+  } catch { /* Letter sizing still works in memory when device storage is unavailable. */ }
+
+  function signedStep(step) { return step > 0 ? '+' + step : String(step).replace('-', '−'); }
+
+  // Measure the actual alphabet at its fitted screen size. When ink boxes are
+  // well apart there is no need to examine individual pixels.
+  function lettersHaveSpace(fontSize, family, grid, density, glyphs) {
+    if (!letterCanvas) {
+      letterCanvas = document.createElement('canvas');
+      letterContext = letterCanvas.getContext?.('2d', { willReadFrequently: true });
+    }
+    const ctx = letterContext;
+    if (!ctx) return false;
+    const width = grid.width * density / puzzle.cols, height = grid.height * density / puzzle.rows;
+    const size = fontSize * density;
+    const font = weight => weight + ' ' + size + 'px ' + family;
+    const baselines = [], bounds = new Map();
+    for (const weight of [700, 750]) {
+      ctx.font = font(weight); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const line = ctx.measureText('M');
+      const baseline = (line.fontBoundingBoxAscent - line.fontBoundingBoxDescent) / 2;
+      if (!Number.isFinite(baseline)) return false;
+      baselines.push(baseline);
+      for (const letter of glyphs) {
+        const ink = ctx.measureText(letter);
+        const box = bounds.get(letter) || { left: 0, right: 0, top: 0, bottom: 0 };
+        box.left = Math.max(box.left, ink.actualBoundingBoxLeft);
+        box.right = Math.max(box.right, ink.actualBoundingBoxRight);
+        box.top = Math.max(box.top, ink.actualBoundingBoxAscent - baseline);
+        box.bottom = Math.max(box.bottom, baseline + ink.actualBoundingBoxDescent);
+        bounds.set(letter, box);
+      }
+    }
+
+    // Only compare places where two neighboring ink boxes can meet. Packing
+    // these small regions into one image avoids reading the whole board for
+    // each letter size. Integer crop origins preserve each glyph's pixel phase.
+    const x0 = (grid.left * density) % 1, y0 = (grid.top * density) % 1;
+    const cells = puzzle.grid.map((line, row) => line.map((letter, col) => ({
+      letter, x: x0 + (col + .5) * width, y: y0 + (row + .5) * height, box: bounds.get(letter)
+    })));
+    const tiles = [];
+    let x = 0, y = 0, rowHeight = 0, usedWidth = 0;
+    for (let row = 0; row < puzzle.rows; row++) {
+      for (let col = 0; col < puzzle.cols; col++) {
+        const a = cells[row][col];
+        for (const b of [cells[row][col + 1], cells[row + 1]?.[col - 1], cells[row + 1]?.[col], cells[row + 1]?.[col + 1]]) {
+          if (!b) continue;
+          // Keep a pixel on both sides for antialiasing and edge adjacency.
+          const left = Math.floor(Math.max(a.x - a.box.left, b.x - b.box.left)) - 1;
+          const right = Math.ceil(Math.min(a.x + a.box.right, b.x + b.box.right)) + 1;
+          const top = Math.floor(Math.max(a.y - a.box.top, b.y - b.box.top)) - 1;
+          const bottom = Math.ceil(Math.min(a.y + a.box.bottom, b.y + b.box.bottom)) + 1;
+          const w = right - left, h = bottom - top;
+          if (w <= 0 || h <= 0) continue;
+          if (x && x + w > 512) { y += rowHeight; x = 0; rowHeight = 0; }
+          tiles.push({ letters: [a, b], left, top, w, h, x, y });
+          x += w; usedWidth = Math.max(usedWidth, x); rowHeight = Math.max(rowHeight, h);
+        }
+      }
+    }
+    if (!tiles.length) return true;
+    const planeHeight = y + rowHeight, stride = usedWidth * planeHeight;
+    letterCanvas.width = usedWidth; letterCanvas.height = 4 * planeHeight;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    for (let plane = 0; plane < 4; plane++) {
+      const weightIndex = plane % 2;
+      ctx.font = font(weightIndex ? 750 : 700);
+      for (const tile of tiles) {
+        const letter = tile.letters[plane >> 1], top = plane * planeHeight + tile.y;
+        ctx.save(); ctx.beginPath(); ctx.rect(tile.x, top, tile.w, tile.h); ctx.clip();
+        ctx.fillText(letter.letter, tile.x + letter.x - tile.left,
+          top + letter.y - tile.top + baselines[weightIndex]);
+        ctx.restore();
+      }
+    }
+    const pixels = ctx.getImageData(0, 0, usedWidth, 4 * planeHeight).data;
+    // Include faint edges in either regular or found-letter weight. Require
+    // one clear device pixel between neighbors on the same row or column.
+    const inkAt = i => pixels[4 * i + 3] >= 24 || pixels[4 * (i + stride) + 3] >= 24;
+    for (const tile of tiles) {
+      for (let dy = 0; dy < tile.h; dy++) {
+        for (let dx = 0; dx < tile.w; dx++) {
+          const i = (tile.y + dy) * usedWidth + tile.x + dx;
+          if (!inkAt(i)) continue;
+          const j = i + 2 * stride;
+          if (inkAt(j) || (dx && inkAt(j - 1)) || (dx + 1 < tile.w && inkAt(j + 1)) ||
+              (dy && inkAt(j - usedWidth)) || (dy + 1 < tile.h && inkAt(j + usedWidth))) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function updateLetterSize(fitScale) {
+    if (!$('board-zoom-level') || !$('board-zoom-max') || !$('board-zoom-in') || !$('board-zoom-out')) return;
+    const board = $('board'), first = $('letters').querySelector('.cell');
+    if (!first) return;
+    board.classList.remove('letter-size-adjusted');
+    const style = getComputedStyle(first), base = parseFloat(style.fontSize);
+    const grid = $('letters').getBoundingClientRect(), density = window.devicePixelRatio || 1;
+    if (!grid.width || !grid.height || !base) return;
+    const key = [grid.left, grid.top, grid.width, grid.height, base, style.fontFamily, fitScale, density].join('|');
+    if (puzzle !== measuredPuzzle || key !== letterMeasurementKey) {
+      const glyphs = new Set(puzzle.grid.flat());
+      maximumLetterStep = 0;
+      try {
+        // A fitted board can be composited from a CSS-pixel layer, with
+        // different edge rounding than a direct high-density canvas render.
+        const densities = density > 1 ? [1, density] : [density];
+        for (let step = 1; step <= MAX_LETTER_STEP; step++) {
+          const size = base * fitScale * (1 + step / 10);
+          if (!densities.every(d => lettersHaveSpace(size, style.fontFamily, grid, d, glyphs))) break;
+          maximumLetterStep = step;
+        }
+      } catch { /* A restricted canvas still permits the original and smaller letter sizes. */ }
+      measuredPuzzle = puzzle; letterMeasurementKey = key;
+    }
+    effectiveLetterStep = Math.min(requestedLetterStep, maximumLetterStep);
+    if (effectiveLetterStep) {
+      board.style.setProperty('--adjusted-letter-size', base * (1 + effectiveLetterStep / 10) + 'px');
+      board.classList.add('letter-size-adjusted');
+    } else board.style.removeProperty('--adjusted-letter-size');
+    $('board-zoom-level').textContent = signedStep(effectiveLetterStep);
+    $('board-zoom-level').setAttribute('aria-label', 'Letter size level ' + signedStep(effectiveLetterStep));
+    $('board-zoom-max').textContent = 'Max ' + signedStep(maximumLetterStep);
+    $('board-zoom-in').disabled = effectiveLetterStep >= maximumLetterStep;
+    $('board-zoom-out').disabled = effectiveLetterStep <= MIN_LETTER_STEP;
+  }
+
+  function changeLetterSize(delta) {
+    const next = effectiveLetterStep + delta;
+    if (next < MIN_LETTER_STEP || next > maximumLetterStep) return;
+    requestedLetterStep = next;
+    try { localStorage.setItem(LETTER_SIZE_KEY, String(next)); } catch { /* Keep this page's preference. */ }
+    fitGameToViewport();
+    announce('Letter size level ' + signedStep(effectiveLetterStep) + '. Maximum ' + signedStep(maximumLetterStep) + '.');
+  }
+  $('board-zoom-out')?.addEventListener('click', () => changeLetterSize(-1));
+  $('board-zoom-in')?.addEventListener('click', () => changeLetterSize(1));
+
   function scheduleFit() {
     if (fitFrame) return;
     fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitGameToViewport(); });
@@ -378,7 +527,18 @@
     // Only exceptionally short screens need a final scale of the complete interface.
     const scale = Math.min(1, availableWidth / app.offsetWidth, availableHeight / Math.max(1, app.offsetHeight));
     app.style.setProperty('--fit-scale', scale);
+    app.style.setProperty('--control-unscale', 1 / scale);
     app.style.left = `${left + availableWidth / 2}px`; app.style.top = `${top}px`;
+    if (screen === 'game' && puzzle && $('board-zoom-level')) {
+      // Keep the row's original left edge unless a larger gem balance would
+      // push its rightmost control off screen. Only the amount may ellipsize.
+      const controls = document.querySelector('.board-controls');
+      controls.style.maxWidth = availableWidth / scale + 'px';
+      controls.style.left = '0px';
+      const row = controls.getBoundingClientRect();
+      if (row.right > width) controls.style.left = (left + availableWidth - row.right) / scale + 'px';
+      updateLetterSize(scale);
+    }
     if (screen === 'game' && !$('completion').hidden) {
       const card = document.querySelector('.completion-card');
       const cardScale = Math.min(1, Math.max(1, board.clientWidth - 24) / card.offsetWidth,
@@ -747,6 +907,7 @@
     const label = amount.toLocaleString();
     $('gem-count').textContent = label;
     $('gem-balance').setAttribute('aria-label', `Gems: ${label}`);
+    $('gem-balance').title = `Gems: ${label}`;
   }
   function renderRoundBackground() {
     const background = $('round-background');
@@ -1293,7 +1454,9 @@
   window.visualViewport?.addEventListener('resize', scheduleFit);
   window.visualViewport?.addEventListener('scroll', scheduleFit);
   new ResizeObserver(scheduleFit).observe(document.querySelector('.app'));
-  document.fonts?.ready.then(scheduleFit);
+  const refitFont = () => { letterMeasurementKey = ''; scheduleFit(); };
+  document.fonts?.ready.then(refitFont);
+  document.fonts?.addEventListener?.('loadingdone', refitFont);
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelSelection(); });
   window.addEventListener('storage', async event => {
     if (localResetGuard || localConflictGuard || event.key !== storageKey) return;
@@ -1516,6 +1679,8 @@
     $('delete-local-dialog').setAttribute('aria-busy', String(busy));
   }
   function finishLocalReset(result) {
+    requestedLetterStep = 0;
+    try { localStorage.removeItem(LETTER_SIZE_KEY); } catch { /* The in-memory preference is reset. */ }
     saved = Journey.normalizeState(result.state);
     saveInitialized = !!catalog;
     puzzle = null; found = new Set(); foundBonus = new Set();

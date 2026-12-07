@@ -201,6 +201,32 @@ h1 { font-size: 25px; letter-spacing: -.8px; line-height: 1.2; font-weight: 650;
   text-align: center;
   pointer-events: none;
 }
+/* The letter controls occupy the existing Hint row without affecting the board's fit. */
+.board-controls { position: relative; min-width: 100%; width: max-content; max-width: 100%; }
+.board-controls > .board-hint-button, .gem-balance img { flex-shrink: 0; }
+.gem-balance { overflow: hidden; }
+#gem-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.letter-size-tools {
+  --control-unit: calc(1px * var(--control-unscale, 1));
+  display: flex; flex: none; align-items: center; gap: 0;
+  height: 0; margin-left: auto; color: var(--ink);
+}
+.letter-size-button {
+  flex: none; width: calc(44 * var(--control-unit)); height: calc(44 * var(--control-unit));
+  min-height: 0; padding: 0; border-radius: calc(9 * var(--control-unit));
+}
+.letter-size-button svg {
+  width: calc(24 * var(--control-unit)); height: calc(24 * var(--control-unit));
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+}
+.letter-size-readout {
+  display: grid; place-items: center; min-width: calc(36 * var(--control-unit));
+  padding-block: calc(2 * var(--control-unit)); background: var(--paper);
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.letter-size-readout strong { font-size: calc(16 * var(--control-unit)); }
+.letter-size-readout small { font-size: calc(10 * var(--control-unit)); white-space: nowrap; }
+.board.letter-size-adjusted .letters .cell { font-size: var(--adjusted-letter-size); }
 .board-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .board-hint-button { width: 42px; height: 42px; min-height: 42px; padding: 5px; border-radius: 9px; background: var(--paper); color: #8b6b24; }
 .board-hint-button:hover:not(:disabled) { background: #f5ead2; }

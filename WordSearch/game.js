@@ -81,8 +81,26 @@
     if (!states?.local || !states?.cloud) return {};
     // A save is further along only if it includes every discovery in the other.
     // Balances can be spent/reset, and revisions also advance on navigation.
-    const discoveries = state => {
-      const found = new Set();
+    const access = {};
+    for (const side of ['local', 'cloud']) {
+      const state = Journey.normalizeState(states[side]), categories = new Map();
+      // Preview the same entitlements this save receives when it is selected.
+      Journey.initializeProgression(state, catalog);
+      for (const difficulty of Journey.DIFFICULTIES) {
+        const ids = state.progression.tracks[difficulty].unlockedCategoryIds;
+        for (const id of ids) {
+          const name = catalog?.tracks[difficulty]?.find(category => category.id === id)?.name || id;
+          categories.set(JSON.stringify(['category', difficulty, id]), `${difficulty} — ${name}`);
+        }
+      }
+      access[side] = categories;
+    }
+    const exclusive = {};
+    for (const [side, other] of [['local', 'cloud'], ['cloud', 'local']]) {
+      exclusive[side] = [...access[side]].filter(([key]) => !access[other].has(key)).map(([, label]) => label);
+    }
+    const discoveries = (state, categories) => {
+      const found = new Set(categories.keys());
       for (const [id, map] of Object.entries(state.maps || {})) {
         const add = (kind, word = '') => found.add(JSON.stringify([id, map.signature, kind, word]));
         for (const word of map.words || []) add('word', word);
@@ -92,12 +110,12 @@
       }
       return found;
     };
-    const local = discoveries(states.local), cloud = discoveries(states.cloud);
+    const local = discoveries(states.local, access.local), cloud = discoveries(states.cloud, access.cloud);
     const localOnly = [...local].some(value => !cloud.has(value));
     const cloudOnly = [...cloud].some(value => !local.has(value));
-    if (localOnly && !cloudOnly) return { local: 'further', cloud: 'less' };
-    if (cloudOnly && !localOnly) return { local: 'less', cloud: 'further' };
-    return { local: localOnly ? 'different' : 'same', cloud: cloudOnly ? 'different' : 'same' };
+    if (localOnly && !cloudOnly) return { local: 'further', cloud: 'less', exclusive };
+    if (cloudOnly && !localOnly) return { local: 'less', cloud: 'further', exclusive };
+    return { local: localOnly ? 'different' : 'same', cloud: cloudOnly ? 'different' : 'same', exclusive };
   }
   function renderCloud() {
     const button = $('cloud-status');
@@ -131,7 +149,7 @@
       : detail.guestImportError ? 'Guest progress uses an unsupported format and has been kept unchanged on this device.' : '';
     $('cloud-warning').hidden = detail.status !== 'choice';
     const comparison = detail.status === 'choice' ? compareCloudProgress(detail.states) : {};
-    const progressLabels = { further: 'Further progress', less: 'Less progress', different: 'Different progress', same: 'Same words, rounds & chests' };
+    const progressLabels = { further: 'Further progress', less: 'Less progress', different: 'Different progress', same: 'Same words, rounds, chests and categories' };
     for (const [name, id] of [['local', 'local'], ['cloud', 'remote']]) {
       const shown = detail.status === 'choice' && detail.choices?.includes(name);
       const option = $(`cloud-${id}`), progress = $(`cloud-${id}-progress`);
@@ -145,6 +163,10 @@
       const maps = Object.values(value?.maps || {});
       const words = maps.reduce((total, map) => total + (map.words?.length || 0) + (map.bonusWords?.length || 0), 0);
       summary.textContent = value ? `${maps.filter(map => map.complete).length} rounds complete · ${words} words found · ${value.wallet?.gems || 0} gems · ${maps.filter(map => map.chestOpened).length} chests opened` : 'Start fresh';
+      if (comparison.exclusive && (comparison.exclusive.local.length || comparison.exclusive.cloud.length)) {
+        const categories = comparison.exclusive[name];
+        summary.textContent += categories.length ? `. Categories only in this save: ${categories.join(', ')}.` : '. No categories unique to this save.';
+      }
     }
     $('cloud-retry').hidden = detail.status === 'choice' || cloudStatus === 'synced';
     $('cloud-retry').textContent = cloudStatus === 'local' ? 'Save to cloud now' : 'Try syncing again';
@@ -158,8 +180,28 @@
     if (!$('cloud-dialog').open) $('cloud-dialog').showModal();
     placeBanners();
   }
+  function canPlayRound(state, entry) {
+    return Journey.track(state, catalog, entry.difficulty).categories.some(category =>
+      category.unlocked && category.rounds.some(round => round.id === entry.id && round.available && round.unlocked));
+  }
+  function leaveLockedRound() {
+    if (!puzzle || canPlayRound(saved, puzzle)) return false;
+    ++loadNumber;
+    clearWordTransitions(); clearTimeout(hintTimer); clearTimeout(missTimer); clearTimeout(feedbackTimer);
+    puzzle = null; cancelSelection(); found.clear(); foundBonus.clear();
+    hint = null; lastHint = ''; miss = []; chestOpening = false;
+    completionOpen = false; gemsAwarded = 0; unlockedCategory = ''; unlockedCategoryId = '';
+    $('bonus-feedback').classList.remove('is-visible');
+    if ($('bonus-dialog').open) $('bonus-dialog').close();
+    $('game-layout').setAttribute('aria-busy', 'false');
+    showScreen('home');
+    announce('The selected save has different unlocked rounds. Choose a round from Home.');
+    if (!document.querySelector('dialog[open]')) $('home-play').focus({ preventScroll: true });
+    return true;
+  }
   function repaintSave() {
     if (!catalog) return;
+    leaveLockedRound();
     applyProgress();
     if (puzzle) {
       if (found.size !== puzzle.words.length) { completionOpen = false; gemsAwarded = 0; unlockedCategory = ''; unlockedCategoryId = ''; }
@@ -278,6 +320,7 @@
   }
   function saveNoticeText() {
     if (saveMode === 'conflict') return 'Saving is paused: another tab saved different progress. Download the recovery copies before reloading.';
+    if (saveMode === 'failed') return 'We could not save your latest change. Try it again. Your previous saved progress is kept.';
     if (saveMode === 'memory' && accountUid) {
       return 'This device cannot keep a local save. Changes not yet saved to cloud can be lost when you close or reload.';
     }
@@ -296,7 +339,10 @@
   }
   function fitGameToViewport() {
     const viewport = $('game-viewport'), app = document.querySelector('.app');
-    const visible = window.visualViewport;
+    // Pinch zoom magnifies the layout viewport. Refitting to its cropped view
+    // would shrink the board and move it back underneath the player's fingers.
+    const visual = window.visualViewport;
+    const visible = visual && visual.scale <= 1.01 ? visual : null;
     const width = visible?.width || document.documentElement.clientWidth;
     const height = visible?.height || document.documentElement.clientHeight;
     viewport.style.width = `${width}px`; viewport.style.height = `${height}px`;
@@ -461,6 +507,7 @@
       // worked, keep the committed state shown rather than an older device copy.
       exists = databaseReady || readLatestSave();
     }
+    leaveLockedRound();
     renderGems();
     return exists;
   }
@@ -818,9 +865,7 @@
     if (cloudBlocked()) { openCloudDialog(); return false; }
     const entry = library.find(item => item.id === id);
     if (!entry) { showError('notListed', () => openLibrary()); return false; }
-    const round = Journey.track(saved, catalog, entry.difficulty).categories.flatMap(category => category.rounds)
-      .find(item => item.id === id);
-    if (!round?.unlocked || !round.available) { announce('Complete earlier rounds to unlock this puzzle.'); return false; }
+    if (!canPlayRound(saved, entry)) { announce('Complete earlier rounds to unlock this puzzle.'); return false; }
     $('game-layout').setAttribute('aria-busy', 'true');
     try {
       const validated = await readPuzzle(entry);
@@ -828,7 +873,7 @@
       let opened = true;
       try {
         opened = await updateSave(state => {
-          if (request !== loadNumber) return false;
+          if (request !== loadNumber || !canPlayRound(state, validated)) return false;
           Journey.visit(state, validated);
           Journey.setDifficulty(state, validated.difficulty);
           return true;
@@ -837,7 +882,8 @@
         // The round still opens from the last saved copy; the notice explains.
         if (!error?.saveFailure) throw error;
       }
-      if (!opened || request !== loadNumber) return false;
+      if (request !== loadNumber) return false;
+      if (!opened) { repaintSave(); return false; }
       openPuzzle(validated);
       $('load-error').hidden = true;
       return true;
@@ -1104,6 +1150,7 @@
     let result;
     try {
       result = await updateSave(state => {
+        if (!canPlayRound(state, selectedPuzzle)) return { ineligible: true };
         const discovery = Journey.discover(state, selectedPuzzle, word, isBonus);
         const progression = discovery.completedNow ? Journey.advanceProgression(state, catalog, selectedPuzzle.difficulty) : null;
         const newlyUnlocked = progression?.unlocked[0];
@@ -1119,6 +1166,7 @@
       return;
     }
     if (puzzle !== selectedPuzzle) return;
+    if (result.ineligible) { repaintSave(); return; }
     applyProgress();
     if (result.isNew) {
       hint = null; clearTimeout(hintTimer);
@@ -1449,6 +1497,9 @@
     hint = null; miss = []; chestOpening = false;
     $('bonus-feedback').classList.remove('is-visible');
     document.querySelector('.app').inert = true;
+    renderCloud(); renderAccountStatus();
+  }
+  function signOutBeforeDeletion() {
     // Keep this intent even if the account module or network is unavailable.
     // The empty device save must never be uploaded or immediately restored.
     try {
@@ -1457,7 +1508,6 @@
     } catch { /* The live account module also has an in-memory sign-out guard. */ }
     try { void Promise.resolve(window.WordSearchAccount?.signOut?.()).catch(() => {}); }
     catch { /* Local deletion must not wait for account networking. */ }
-    renderCloud(); renderAccountStatus();
   }
   function setDeleteBusy(busy) {
     deletingLocalData = busy;
@@ -1496,7 +1546,18 @@
   });
   $('delete-local-cancel').addEventListener('click', () => {
     if (deletingLocalData) return;
-    if (localResetGuard) { location.reload(); return; }
+    if (localResetGuard) {
+      const generation = $('delete-local-cancel').dataset.generation;
+      if (generation) {
+        try { window.WordSearchStore.cancelLocalReset(generation); }
+        catch {
+          showResetRecovery();
+          $('delete-local-message').textContent = 'Could not resume this save. Reopen the game to check its status.';
+          return;
+        }
+      }
+      location.reload(); return;
+    }
     $('delete-local-dialog').close();
     $('delete-local-data').focus({ preventScroll: true });
   });
@@ -1510,15 +1571,23 @@
     stopForLocalReset();
     try {
       if (!window.WordSearchStore?.clearLocalData) throw new Error('Local storage is unavailable.');
-      const result = await window.WordSearchStore.clearLocalData();
+      const result = await window.WordSearchStore.clearLocalData(signOutBeforeDeletion);
       finishLocalReset(result);
     } catch {
       setDeleteBusy(false);
       $('delete-local-message').textContent = 'Could not delete all local data. Close other Word Search tabs and allow site storage, then try again.';
       $('delete-local-confirm').textContent = 'Try again';
-      $('delete-local-cancel').textContent = 'Reload';
+      showResetRecovery();
     }
   });
+  function showResetRecovery() {
+    const marker = window.WordSearchStore?.resetStatus;
+    const canCancel = marker?.phase === 'failed' && marker.canCancel === true;
+    const button = $('delete-local-cancel');
+    button.dataset.generation = canCancel ? marker.generation : '';
+    button.textContent = canCancel ? 'Keep playing' : 'Reload';
+    if (canCancel) $('delete-local-message').textContent = 'Deletion did not start. Your saved progress is intact. You can keep playing or try again.';
+  }
   function handleLocalReset({ external, phase, recovery = false } = {}) {
     if (!external) return;
     if (!localResetGuard) stopForLocalReset();
@@ -1531,7 +1600,7 @@
       : 'Local data is being deleted in another tab…';
     if (phase === 'failed' || recovery) {
       $('delete-local-confirm').textContent = 'Try again';
-      $('delete-local-cancel').textContent = 'Reload';
+      showResetRecovery();
     }
     placeBanners();
   }
@@ -1571,6 +1640,7 @@
     let reward = null;
     try {
       reward = await updateSave(state => {
+        if (!canPlayRound(state, selectedPuzzle)) return { ineligible: true };
         const before = state.wallet.gems;
         const opened = Journey.openChest(state, selectedPuzzle);
         return { opened, gemsAwarded: state.wallet.gems - before };
@@ -1586,6 +1656,7 @@
       }
     }
     if (epoch !== saveEpoch || puzzle !== selectedPuzzle) return;
+    if (reward?.ineligible) { repaintSave(); return; }
     if (reward?.opened) {
       window.WordSearchCelebration.chest($('chest-button'));
       const message = `Collected! +${reward.gemsAwarded} gems. This map’s chest is complete.`;
@@ -1657,13 +1728,6 @@
     });
   });
   $('retry-button').addEventListener('click', () => { $('load-error').hidden = true; placeBanners(); retryAction(); });
-  // Prevent rapid iOS double-tap zoom; grid gestures already use touch-action:none.
-  let previousTouch = 0;
-  document.addEventListener('touchend', event => {
-    const now = Date.now();
-    if (now - previousTouch < 280 && !event.target.closest('button, a, input, textarea') && event.cancelable) event.preventDefault();
-    previousTouch = now;
-  }, { passive: false });
 
   function showReplacementNotice() {
     const notice = $('replacement-notice');
@@ -1730,7 +1794,7 @@
   scheduleFit();
   renderRoundBackground();
   try {
-    const reset = JSON.parse(localStorage.getItem(window.WordSearchStore?.resetKey || 'wordSearch.localReset.v5') || 'null');
+    const reset = window.WordSearchStore?.resetStatus ?? JSON.parse(localStorage.getItem(window.WordSearchStore?.resetKey || 'wordSearch.localReset.v5') || 'null');
     if (reset && ['clearing', 'failed'].includes(reset.phase)) handleLocalReset({ ...reset, external: true, recovery: true });
   } catch { /* Refused storage still permits ordinary memory play. */ }
   boot();

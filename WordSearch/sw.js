@@ -5,7 +5,7 @@ importScripts('category-backgrounds.js');
 
 const APP_SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `wordsearch-dev-${encodeURIComponent(APP_SCOPE.pathname)}-`;
-const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b-offline-readiness-1-find-stats-1-banner-preview-1-adsense-loader-1`;
+const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b-offline-readiness-1-find-stats-1-banner-preview-1-adsense-loader-1-offline-recovery-2`;
 // Keep a frozen copy of the installed game apart from network-first runtime
 // updates. A newer file fetched by another tab must not change an offline page.
 const INSTALLED_CACHE_NAME = `${CACHE_NAME}-installed`;
@@ -169,25 +169,32 @@ self.addEventListener('install', (event) => {
   })());
 });
 
-async function offlineBundleIsReady() {
-  if (!await caches.has(INSTALLED_CACHE_NAME)) return false;
-  const installed = await caches.open(INSTALLED_CACHE_NAME);
-  const [ledger, catalog, keys] = await Promise.all([
-    installed.match(BUNDLE_METADATA_URL).then(r => r?.json()),
-    installed.match(MANIFEST_URL).then(r => r?.json()),
-    installed.keys(),
-  ]);
-  if (!validLedger(ledger) || catalog?.version !== 2 ||
-      catalog.catalogGeneration !== 'replacement-v1' ||
+async function offlineBundleIsReady(event) {
+  const bundle = await bundleLedger(event);
+  if (!bundle) return false;
+  const { ledger, installed, runtime } = bundle;
+  const manifest = await verifiedLocalFile(installed, runtime, MANIFEST_URL, ledger.files[MANIFEST_URL], event);
+  const catalog = manifest && await manifest.json();
+  if (catalog?.version !== 2 || catalog.catalogGeneration !== 'replacement-v1' ||
       !Array.isArray(catalog.seeds) || !catalog.seeds.length) return false;
-  const paths = new Set(keys.map(request => request.url));
-  return [...STATIC_FILES, ...catalog.seeds.map(seed => seed.path)]
-    .every(file => paths.has(new URL(file, APP_SCOPE).href));
+  const required = Object.entries(ledger.files).filter(([url]) => url !== MANIFEST_URL);
+  for (const seed of catalog.seeds) {
+    if (typeof seed?.id !== 'string' || seed.path !== 'seeds/' + seed.id + '.json' ||
+        !/^[a-f0-9]{64}$/.test(seed.contentSha256)) return false;
+    required.push([new URL(seed.path, APP_SCOPE).href, seed.contentSha256]);
+  }
+  // Bound simultaneous Cache API reads and digests on mobile devices.
+  for (let offset = 0; offset < required.length; offset += 8) {
+    const available = await Promise.all(required.slice(offset, offset + 8).map(async ([url, hash]) =>
+      !!await verifiedLocalFile(installed, runtime, url, hash, event)));
+    if (!available.every(Boolean)) return false;
+  }
+  return true;
 }
 self.addEventListener('message', event => {
   const port = event.ports[0];
   if (event.data?.type !== 'wordsearch-check-offline' || !port) return;
-  event.waitUntil(offlineBundleIsReady().catch(() => false).then(ready => {
+  event.waitUntil(offlineBundleIsReady(event).catch(() => false).then(ready => {
     port.postMessage({type:'wordsearch-offline-status', ready});
   }));
 });
@@ -269,20 +276,27 @@ function unavailablePage() {
   return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Word Search needs recovery</title><main style="max-width:32rem;margin:3rem auto;padding:1rem;font:18px/1.5 system-ui"><h1>Word Search could not open safely</h1><p>Reconnect and try again. If this continues, close other Word Search tabs and reopen to check for an app update. Retrying alone may not restore missing game files.</p><p>Your saved progress has not been changed.</p><p><a href="./">Try again</a></p></main></html>',
     { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
+// A verified runtime copy can restore an evicted or truncated installed file offline.
+async function verifiedLocalFile(installed, runtime, key, expected, event) {
+  for (const cache of [installed, runtime]) {
+    try {
+      const response = await cache.match(key);
+      if (response && canCache(response) && await matchesSeedHash(response, expected)) {
+        if (cache === runtime) event.waitUntil(installed.put(key, response.clone()).catch(() => {}));
+        return response;
+      }
+    } catch { /* Continue with the independent copy. */ }
+  }
+  return null;
+}
+
 async function bundleResource(request, event) {
   try {
     const url = coreURL(request), bundle = await bundleLedger(event);
     if (!url || !bundle) return unavailableCore();
     const { ledger, installed, runtime } = bundle, expected = ledger.files[url];
-    for (const cache of [installed, runtime]) {
-      try {
-        const response = await cache.match(url);
-        if (response && canCache(response) && await matchesSeedHash(response, expected)) {
-          if (cache === runtime) event.waitUntil(installed.put(url, response.clone()).catch(() => {}));
-          return response;
-        }
-      } catch { /* A damaged installed entry can use a verified replica or repair. */ }
-    }
+    const cached = await verifiedLocalFile(installed, runtime, url, expected, event);
+    if (cached) return cached;
     const response = await fetchWithinDeadline(new Request(url), expected);
     if (!response) return unavailableCore();
     // A late or wrong-release reply never reaches these writes. Storage failure
@@ -330,10 +344,9 @@ async function replacementSeed(event) {
     return new Response('Retired puzzle.', { status: 410 });
   }
   if (!/^[a-f0-9]{64}$/.test(entry.contentSha256 || '')) return new Response('Replacement puzzle unavailable.', { status: 503 });
-  try {
-    const stored = await installed.match(request);
-    if (stored && canCache(stored) && await matchesSeedHash(stored, entry.contentSha256)) return stored;
-  } catch { /* A damaged or unreadable installed entry may be repaired below. */ }
+  const runtime = await caches.open(CACHE_NAME);
+  const cached = await verifiedLocalFile(installed, runtime, request, entry.contentSha256, event);
+  if (cached) return cached;
 
   // Seeds are immutable. A verified installed copy needs no network request.
   // Only repair a missing/damaged copy, and bound both fetching and hashing its
@@ -355,7 +368,7 @@ async function replacementSeed(event) {
       // Only a response verified before the deadline may schedule repair. Keep
       // the write alive separately: slow storage or quota failure must not hold
       // up this already verified round response.
-      event.waitUntil(installed.put(request, response.clone()).catch(() => {}));
+      event.waitUntil(Promise.all([installed.put(request, response.clone()), runtime.put(request, response.clone())]).catch(() => {}));
       return response;
     }
     return new Response('Replacement puzzle unavailable.', { status: 503 });

@@ -17,6 +17,7 @@
   const FALLBACK_KEY = 'wordSearch.storage.fallback.v5';
   const FALLBACK_BASE_KEY = 'wordSearch.storage.fallbackBase.v5';
   const RESET_KEY = 'wordSearch.localReset.v5';
+  const RESET_CANCEL_KEY = 'wordSearch.localReset.cancelled.v5';
   const OPEN_TIMEOUT_MS = 5000;
   const TRANSACTION_TIMEOUT_MS = options.transactionTimeoutMs || 5000;
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -39,7 +40,11 @@
   } catch { /* No usable account migration hint. */ }
   function resetMarker() {
     try {
-      const marker = JSON.parse(storage()?.getItem(RESET_KEY) || 'null');
+      const local = storage();
+      const marker = JSON.parse(local?.getItem(RESET_KEY) || 'null');
+      if (marker?.phase === 'failed' && marker.canCancel === true && local.getItem(RESET_CANCEL_KEY) === marker.generation) {
+        return { generation: marker.generation, phase: 'complete', cancelled: true };
+      }
       return marker && typeof marker.generation === 'string' ? marker : null;
     } catch { return null; }
   }
@@ -65,7 +70,7 @@
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', event => {
-      if (event.key === RESET_KEY) observeReset();
+      if (event.key === RESET_KEY || event.key === RESET_CANCEL_KEY) observeReset();
     });
   }
   function report(mode, error) {
@@ -163,7 +168,7 @@
     });
   }
 
-  async function databaseUpdate(change, fallbackState, name = GUEST_KEY, generation = observedReset?.generation || null) {
+  async function databaseUpdate(change, fallbackState, name = GUEST_KEY, generation = observedReset?.generation || null, createOnly = false) {
     const database = await open(name);
     return new Promise((resolve, reject) => {
       let transaction, state, result, operationError, attemptedBase, mutationCompleted = false, settled = false, timer;
@@ -203,6 +208,7 @@
             if (Journey.isNewer(current)) throw newerSave();
             state = Journey.normalizeState(current);
             attemptedBase = clone(state);
+            if (createOnly && request.result !== undefined) { result = false; return; }
             try { result = change(state); }
             catch (error) { throw Object.assign(failure(error, false), { mutationError: true }); }
             if (result && typeof result.then === 'function') throw Object.assign(new TypeError('Save mutations must be synchronous.'), { mutationError: true });
@@ -223,7 +229,7 @@
     });
   }
 
-  async function databaseRead(name = GUEST_KEY) {
+  async function databaseRead(name = GUEST_KEY, onSnapshot) {
     const database = await open(name);
     return new Promise((resolve, reject) => {
       let transaction, value, operationError, settled = false, timer;
@@ -253,6 +259,7 @@
             const exists = request.result !== undefined;
             value = { exists, rawState: request.result, newer: Journey.isNewer(request.result),
               state: Journey.normalizeState(exists ? request.result : undefined) };
+            onSnapshot?.(value);
           } catch (error) { operationError = error; finish(error, true); }
         };
       } catch (error) {
@@ -481,7 +488,7 @@
     report(!fallbackActive || mirrorSaved ? 'device' : 'memory', storageFailure);
     return { ...outcome, mode: currentMode };
   }
-  function update(change, fallbackState) {
+  function queueWrite(operation) {
     // Capture the generation before joining any queue. A delayed old callback
     // must never become a fresh mutation merely because deletion finished first.
     const generation = observedReset?.generation || null;
@@ -491,14 +498,18 @@
     if (localConflict) return Promise.reject(conflictError());
     const run = () => {
       const locks = Object.hasOwn(options, 'locks') ? options.locks : globalThis.navigator?.locks;
-      if (!locks?.request) return performUpdate(change, fallbackState, generation);
+      if (!locks?.request) return operation(generation, false);
       let entered = false;
-        return locks.request(`${GUEST_KEY}:store`, () => { entered = true; return performUpdate(change, fallbackState, generation, true); })
-        .catch(error => { if (!entered && error?.name === 'SecurityError') return performUpdate(change, fallbackState, generation); throw error; });
+      return locks.request(`${GUEST_KEY}:store`, () => { entered = true; return operation(generation, true); })
+        .catch(error => { if (!entered && error?.name === 'SecurityError') return operation(generation, false); throw error; });
     };
     const pending = queue.then(run, run);
     queue = pending.catch(() => {});
     return pending;
+  }
+
+  function update(change, fallbackState) {
+    return queueWrite((generation, exclusive) => performUpdate(change, fallbackState, generation, exclusive));
   }
 
   function useDeviceSave() {
@@ -584,58 +595,113 @@
     if (mirror.error || (!database && !mirror.available)) throw balanceUnavailable(mirror.error);
     return { exists: false, name, captured: true };
   }
+  async function createReplacement(blank, generation, exclusiveLockHeld) {
+    assertGeneration(generation);
+    let mirror;
+    try { mirror = readMirror(); }
+    catch (error) { if (!replacementMemoryOnly && !indexedDB?.open) throw balanceUnavailable(error); }
+    if (mirror?.newer) throw newerSave();
+    if (mirror?.exists && (!indexedDB?.open || mirrorIsAuthority())) {
+      remember(mirror.state);
+      fallbackActive = true;
+      fallbackBase = mirrorBase(mirror.state);
+      fallbackMirrorBase = clone(mirror.state);
+      report('device');
+      return false;
+    }
+    if (replacementMemoryOnly || !indexedDB?.open) {
+      const result = await performUpdate(state => Object.assign(state, blank), blank, generation, exclusiveLockHeld);
+      return result.mode === 'device';
+    }
+    // The raw record's presence, including a zero-balance revision-zero save,
+    // is decided by the same IndexedDB transaction that may insert the wallet.
+    const candidate = mirror?.exists ? mirror.state : blank;
+    let committed;
+    try { committed = await databaseUpdate(() => true, candidate, GUEST_KEY, generation, true); }
+    catch (error) {
+      if (error.newerSave || error.localReset) throw error;
+      // A put may fail after the transaction proved this key was absent. Keep
+      // that verified candidate private and leave the original for a cold retry.
+      if (!error.attemptedState) throw balanceUnavailable(error);
+      assertGeneration(generation);
+      replacementMemoryOnly = true; fallbackActive = true;
+      remember(error.attemptedState); report('memory', error);
+      return false;
+    }
+    assertGeneration(generation);
+    remember(committed.state);
+    fallbackActive = false; fallbackBase = null; fallbackMirrorBase = null;
+    try {
+      // Another writer may have advanced the wallet before our commit event
+      // arrived. Publish the durable value while its read transaction is active.
+      await databaseRead(GUEST_KEY, record => {
+        assertGeneration(generation);
+        if (record.newer) throw newerSave();
+        if (record.exists && !mirrorIsAuthority()) writeMirror(record.state);
+      });
+    } catch (error) {
+      if (error.newerSave || error.localReset) throw error;
+      // The IndexedDB commit still stands if refreshing its display mirror fails.
+    }
+    report('device');
+    return committed.result === true && !mirror?.exists;
+  }
+
   let replacementPreparation = null;
   function prepareReplacement() {
+    const generation = observedReset?.generation || null;
     replacementPreparation ||= (async () => {
       const current = await read();
-      if (current.newer) throw newerSave();
-      const captured = new Set();
-      if (!current.exists) {
-        let source;
-        try {
-          // An unresolved current-generation read is not proof of a new device.
-          if (indexedDB?.open && current.mode === 'memory') throw balanceUnavailable();
-          source = await replacementSource('wordSearch.v4');
-          if (source.captured) captured.add(source.name);
-          if (!source.exists && legacyAccountName) {
-            source = await replacementSource(legacyAccountName);
+      return withLock(GUEST_KEY + ':migration', async () => {
+        assertGeneration(generation);
+        if (current.newer) throw newerSave();
+        const captured = new Set();
+        if (!current.exists) {
+          let source;
+          try {
+            // An unresolved current-generation read is not proof of a new device.
+            if (indexedDB?.open && current.mode === 'memory') throw balanceUnavailable();
+            source = await replacementSource('wordSearch.v4');
             if (source.captured) captured.add(source.name);
+            if (!source.exists && legacyAccountName) {
+              source = await replacementSource(legacyAccountName);
+              if (source.captured) captured.add(source.name);
+            }
+            if (source.exists && source.rawState?.version !== 4) throw balanceUnavailable();
+            // A missing API (including a denied indexedDB getter) cannot prove
+            // that an older database has no balance. Never persist a guessed zero.
+            if (!source.exists && !indexedDB?.open) replacementMemoryOnly = true;
+          } catch (error) {
+            if (error.newerSave) throw error;
+            // Privacy modes can deny both backends completely. Allow play, but
+            // keep it isolated from every persistent save for this page's life.
+            if (current.mode !== 'memory' || rawMirror('wordSearch.v4').available) throw error;
+            replacementMemoryOnly = true;
           }
-          if (source.exists && source.rawState?.version !== 4) throw balanceUnavailable();
-          // A missing API (including a denied indexedDB getter) cannot prove
-          // that an older database has no balance. Never persist a guessed zero.
-          if (!source.exists && !indexedDB?.open) replacementMemoryOnly = true;
-        } catch (error) {
-          if (error.newerSave) throw error;
-          // Privacy modes can deny both backends completely. Allow play, but
-          // keep it isolated from every persistent save for this page's life.
-          if (current.mode !== 'memory' || rawMirror('wordSearch.v4').available) throw error;
-          replacementMemoryOnly = true;
+          const blank = Journey.resetCampaign(source?.rawState);
+          const installed = await queueWrite((_, exclusive) => createReplacement(blank, generation, exclusive));
+          if (!installed) captured.clear();
         }
-        const blank = Journey.resetCampaign(source?.rawState);
-        await update(state => {
-          if (state.revision || Object.keys(state.maps).length || state._cloud) return;
-          Object.assign(state, blank);
-        }, blank);
-      }
-      // Do not discard an original balance before a persistent fresh save exists.
-      if (currentMode !== 'device') return read();
-      // Other account balances and unreadable originals remain recoverable.
-      // A later v5 launch must not assume those balances were already captured.
-      const names = new Set(['wordSearch.v1', 'wordSearch.v2', 'wordSearch.v3', ...captured]);
-      try {
-        const local = storage(), keys = [];
-        for (let i = 0; i < (local?.length || 0); i++) {
-          const key = local.key(i);
-          if (names.has(key) || (captured.has('wordSearch.v4') &&
-              ['wordSearch.shared.local.v1', 'wordSearch.storage.fallback.v1', 'wordSearch.checkpoint.v1'].includes(key))) keys.push(key);
-        }
-        for (const key of keys) local.removeItem(key);
-        local?.setItem(MIGRATION_KEY, Journey.RESET_EPOCH);
-      } catch { /* Cleanup is best effort; old data is never read by gameplay. */ }
-      // Never let an old tab's open database block the fresh campaign.
-      void Promise.allSettled([...names].map(deleteDatabase));
-      return read();
+        // Do not discard an original balance before a persistent fresh save exists.
+        assertGeneration(generation);
+        if (currentMode !== 'device') return read();
+        // Other account balances and unreadable originals remain recoverable.
+        // A later v5 launch must not assume those balances were already captured.
+        const names = new Set(['wordSearch.v1', 'wordSearch.v2', 'wordSearch.v3', ...captured]);
+        try {
+          const local = storage(), keys = [];
+          for (let i = 0; i < (local?.length || 0); i++) {
+            const key = local.key(i);
+            if (names.has(key) || (captured.has('wordSearch.v4') &&
+                ['wordSearch.shared.local.v1', 'wordSearch.storage.fallback.v1', 'wordSearch.checkpoint.v1'].includes(key))) keys.push(key);
+          }
+          for (const key of keys) local.removeItem(key);
+          local?.setItem(MIGRATION_KEY, Journey.RESET_EPOCH);
+        } catch { /* Cleanup is best effort; old data is never read by gameplay. */ }
+        // Never let an old tab's open database block the fresh campaign.
+        void Promise.allSettled([...names].map(deleteDatabase));
+        return read();
+      });
     })().catch(error => {
       // The Retry button reuses this store instance after a transient failure.
       replacementPreparation = null;
@@ -724,7 +790,7 @@
       })]);
     } finally { clearTimeout(timer); }
   }
-  async function performClear(generation) {
+  async function performClear(generation, onDeleteStart) {
     assertResetOwner(generation);
     const local = storage(), state = Journey.createState(), errors = [];
     const names = new Set(['wordSearch.v1', 'wordSearch.v2', 'wordSearch.v3', 'wordSearch.v4']);
@@ -735,8 +801,6 @@
         if (key?.startsWith('wordSearch.') && key !== RESET_KEY) keys.push(key);
         if (key?.startsWith('wordSearch.account.v4.')) names.add(key);
       }
-    } catch (error) { errors.push(error); }
-    try {
       for (const database of await listDatabases()) {
         if (database.name?.startsWith('wordSearch.account.v4.')) names.add(database.name);
       }
@@ -744,10 +808,11 @@
       // Without the complete inventory, do not partially clear progress or
       // declare success while an unknown legacy account save remains.
       const error = resetError('Saved databases could not be listed for complete deletion.');
-      error.causes = [cause];
+      error.causes = [cause]; error.resetNotStarted = true;
       throw error;
     }
     assertResetOwner(generation);
+    onDeleteStart?.();
     for (const key of keys) {
       try { local.removeItem(key); if (local.getItem(key) !== null) throw new Error(`Could not delete ${key}.`); }
       catch (error) { errors.push(error); }
@@ -769,7 +834,21 @@
     remember(state); report('device');
     return { ...memoryRecord(), reset: true, generation };
   }
-  function clearLocalData() {
+  function cancelLocalReset(generation) {
+    const marker = resetMarker();
+    if (!marker || marker.generation !== generation || marker.phase !== 'failed' || marker.canCancel !== true) {
+      throw resetError('Deletion cannot be cancelled after data may have been removed.');
+    }
+    // A stale tab can acknowledge only its generation, never release the barrier for a newer reset.
+    storage().setItem(RESET_CANCEL_KEY, generation);
+    const current = resetMarker();
+    if (current?.generation !== generation || !current.cancelled) throw resetError('The reset changed. Reopen to check its state.');
+    observeReset(current, false);
+  }
+  function clearLocalData(onDeleteStart) {
+    const previous = resetMarker();
+    const safeBeforeAttempt = !previous || previous.phase === 'complete' ||
+      (previous.phase === 'failed' && previous.canCancel === true);
     const generation = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const marker = { generation, phase: 'clearing' };
     try {
@@ -783,16 +862,32 @@
       error.resetIncomplete = true; error.causes = [cause];
       return Promise.reject(error);
     }
-    // Take the migration lock before joining the store queue. A migration that
-    // already holds it can finish/reject its queued write without a lock cycle.
-    return withLock(`${GUEST_KEY}:migration`, () => {
-      const run = () => withLock(`${GUEST_KEY}:store`, () => performClear(generation));
+    // Bound only the wait to begin. A late lock grant must never start a cancelled reset.
+    const timeout = resetError('Local save storage is busy. Deletion did not start.');
+    timeout.resetLockTimeout = true;
+    let expired = false, timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => { expired = true; reject(timeout); }, options.resetTimeoutMs || OPEN_TIMEOUT_MS);
+    });
+    const attempt = Promise.resolve().then(() => withLock(GUEST_KEY + ':migration', () => {
+      if (expired) throw timeout;
+      const run = () => {
+        if (expired) throw timeout;
+        return withLock(GUEST_KEY + ':store', () => {
+          if (expired) throw timeout;
+          clearTimeout(timer);
+          return performClear(generation, onDeleteStart);
+        });
+      };
       const pending = queue.then(run, run);
       queue = pending.catch(() => {});
-      return pending;
-    }).catch(error => {
+      return Promise.race([pending, deadline]);
+    }));
+    return Promise.race([attempt, deadline]).finally(() => clearTimeout(timer)).catch(error => {
       if (resetMarker()?.generation === generation) {
-        try { storage().setItem(RESET_KEY, JSON.stringify({ generation, phase: 'failed' })); } catch { /* Keep the clearing barrier if storage fails. */ }
+        const failed = { generation, phase: 'failed' };
+        if (safeBeforeAttempt && (error.resetNotStarted || error.resetLockTimeout)) failed.canCancel = true;
+        try { storage().setItem(RESET_KEY, JSON.stringify(failed)); } catch { /* Keep the clearing barrier if storage fails. */ }
         observeReset(resetMarker(), false);
       }
       error.resetIncomplete = true;
@@ -836,6 +931,6 @@
     return outcome;
   }
 
-  return Object.freeze({ storageKey: GUEST_KEY, resetKey: RESET_KEY, prepareReplacement, get mode() { return currentMode; },
+  return Object.freeze({ storageKey: GUEST_KEY, resetKey: RESET_KEY, get resetStatus() { return resetMarker(); }, cancelLocalReset, prepareReplacement, get mode() { return currentMode; },
     get conflict() { return localConflict ? clone(localConflict) : null; }, update, read, useDeviceSave, removeLegacy, forAccount, detach, clearLocalData });
 });

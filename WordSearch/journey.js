@@ -246,18 +246,28 @@
     return categories.some(category => category.id === FIRST_CATEGORY) ? FIRST_CATEGORY : categories[0]?.id;
   }
 
-  function initializeProgression(state, collection) {
+  function initializeProgression(state, collection, advancingDifficulty) {
     if (state.progression !== undefined && (!record(state.progression) || state.progression.version !== 1)) {
       throw new Error('This category progression version cannot be changed.');
     }
     const before = JSON.stringify(state.progression);
-    const missingTracks = DIFFICULTIES.filter(difficulty => !record(state.progression?.tracks?.[difficulty]));
     const baseline = progressionBaseline(state);
     state.progression = state.progression === undefined ? baseline : normalizeProgression(state.progression);
     for (const difficulty of DIFFICULTIES) {
       const selected = state.progression.tracks[difficulty] ||= baseline.tracks[difficulty];
       const first = openingCategoryID(collection, difficulty);
-      if (missingTracks.includes(difficulty) && first && !selected.unlockedCategoryIds.includes(first)) selected.unlockedCategoryIds.push(first);
+      if (first && !selected.unlockedCategoryIds.includes(first)) selected.unlockedCategoryIds.push(first);
+      selected.completedMapIds = [...new Set([...selected.completedMapIds, ...baseline.tracks[difficulty].completedMapIds])].sort();
+      // Earlier migrations counted earned awards without recording their category IDs.
+      // Existing entitlements survive repair, including purchased and retired categories.
+      const grantCount = selected.unlockedCategoryIds.filter(id => id !== first && id !== FIRST_CATEGORY).length;
+      // Grant provenance was not stored. An impossible count means the remaining
+      // IDs may all be purchases; keep them and grant the historical awards once.
+      if (selected.earnedUnlocks > grantCount) selected.earnedUnlocks = 0;
+      if (difficulty !== advancingDifficulty) {
+        // Choose a stable catalog entry for historical awards on every device.
+        grantEarnedCategories(selected, collection, difficulty, () => 0);
+      }
     }
     const changed = before !== JSON.stringify(state.progression);
     if (changed) touch(state);
@@ -310,11 +320,7 @@
       ? state.progression.tracks[difficulty] : progressionBaseline(state).tracks[difficulty];
   }
 
-  function advanceProgression(state, collection, difficulty, random = Math.random) {
-    if (!DIFFICULTIES.includes(difficulty)) return { changed: false, unlocked: [], reason: 'invalid-difficulty' };
-    const initialized = initializeProgression(state, collection), selected = state.progression.tracks[difficulty];
-    const before = JSON.stringify(selected);
-    selected.completedMapIds = [...new Set([...selected.completedMapIds, ...historicalCompletions(state, difficulty)])].sort();
+  function grantEarnedCategories(selected, collection, difficulty, random) {
     const due = Math.floor(selected.completedMapIds.length / CATEGORY_REQUIREMENT), unlocked = [];
     while (selected.earnedUnlocks < due) {
       const candidates = (collection?.tracks?.[difficulty] || []).filter(category =>
@@ -329,6 +335,14 @@
       selected.unlockedCategoryIds.push(choice.id); selected.earnedUnlocks++;
       unlocked.push({ ...choice });
     }
+    return unlocked;
+  }
+
+  function advanceProgression(state, collection, difficulty, random = Math.random) {
+    if (!DIFFICULTIES.includes(difficulty)) return { changed: false, unlocked: [], reason: 'invalid-difficulty' };
+    const initialized = initializeProgression(state, collection, difficulty), selected = state.progression.tracks[difficulty];
+    const before = JSON.stringify(selected);
+    const unlocked = grantEarnedCategories(selected, collection, difficulty, random);
     const changed = before !== JSON.stringify(selected);
     if (changed) touch(state);
     return { changed: initialized || changed, unlocked, completedCount: selected.completedMapIds.length,
@@ -344,9 +358,11 @@
     if (!collection.configured || progressionTrack(state, difficulty).unlockedCategoryIds.includes(id) ||
         (!record(state.progression?.tracks?.[difficulty]) && id === openingCategoryID(collection, difficulty))) return failure('already-unlocked');
     if (state.wallet.gems < cost) return failure('insufficient-gems');
-    initializeProgression(state, collection);
+    const initialized = initializeProgression(state, collection);
+    const access = state.progression.tracks[difficulty].unlockedCategoryIds;
+    if (access.includes(id)) return { ...failure('already-unlocked'), changed: initialized };
     state.wallet.gems -= cost;
-    state.progression.tracks[difficulty].unlockedCategoryIds.push(id);
+    access.push(id);
     touch(state);
     return { purchased: true, changed: true, reason: '', cost, category: { ...category } };
   }

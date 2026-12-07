@@ -14,7 +14,7 @@ function probe(worker) {
  return new Promise(resolve => {
   const {port1, port2} = new MessageChannel();
   const finish = ready => { clearTimeout(timer); port1.close(); resolve(ready); };
-  const timer = setTimeout(() => finish(false), 3000);
+  const timer = setTimeout(() => finish(false), 60000);
   port1.onmessage = ({data}) => finish(data?.type === 'wordsearch-offline-status' && data.ready === true);
   try { worker.postMessage({type:'wordsearch-check-offline'}, [port2]); }
   catch { finish(false); }
@@ -42,7 +42,9 @@ async function register() {
    }
    const ready = await probe(active);
    if (request !== current) return;
-   show(ready ? 'Ready to play offline.' : installing ? preparing : unavailable);
+   if (ready && navigator.serviceWorker.controller !== active) {
+    show('Offline files are installed. Reopen Word Search to play offline.');
+   } else show(ready ? 'Ready to play offline.' : installing ? preparing : unavailable);
   };
   registration.addEventListener('updatefound', sync);
   navigator.serviceWorker.addEventListener('controllerchange', sync);

@@ -28,8 +28,29 @@ const connectFirebase = connectDevFirebase;
 
 // Writes are conditional whole snapshots. A retry of a confirmed write ID is
 // harmless; a different parent is a conflict that the player must resolve.
+// Firestore does not promise to preserve object key order.
+function equalValue(left, right) {
+  if (left === right) return true;
+  if (!left || !right || typeof left !== 'object' || typeof right !== 'object' ||
+      Array.isArray(left) !== Array.isArray(right)) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length &&
+    keys.every(key => Object.hasOwn(right, key) && equalValue(left[key], right[key]));
+}
+
+function checkpointDelta(previous, next) {
+  if (!previous?.maps || !next?.maps || next.revision < previous.revision ||
+      !previous.progression?.tracks || !next.progression?.tracks ||
+      previous.progression.version !== next.progression.version) return null;
+  const changed = (before, after) => Object.keys(after).filter(key => !equalValue(before[key], after[key]));
+  if (Object.keys(previous.maps).some(key => !Object.hasOwn(next.maps, key))) return null;
+  const mapIds = changed(previous.maps, next.maps);
+  return { mapIds, progressionChanged: !equalValue(previous.progression, next.progression) };
+}
+
 export function createFirebaseTransport(uid, connect = connectFirebase, allowed = () => true) {
   assertUid(uid);
+  let checkpointsAvailable = true;
   const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
   const check = connection => {
     assertDevConnection(connection);
@@ -64,21 +85,62 @@ export function createFirebaseTransport(uid, connect = connectFirebase, allowed 
       const {auth,db,sdk}=connection;
       await requireTester(connection); check(connection);
       const ref = sdk.doc(db, 'users', uid, 'saves', 'wordSearch');
-      await stageWordSearchSave({sdk,db,uid,envelope,check:()=>check(connection)});
-      await bounded(sdk.runTransaction(db, async transaction => {
+      const parentMatches = current => {
+        if ((current?.writeId || '') !== envelope.parentWriteId) {
+          throw fail('cloud/conflict', 'Progress changed on another device.', { remote: current });
+        }
+      };
+      const save = delta => bounded(sdk.runTransaction(db, async transaction => {
         check(connection);
         const snapshot = await transaction.get(ref); check(connection);
         const current = snapshot.exists() ? snapshot.data() : null;
         if (current?.writeId === envelope.writeId) return;
-        if ((current?.writeId || '') !== envelope.parentWriteId) {
-          throw fail('cloud/conflict', 'Progress changed on another device.', { remote: current });
-        }
-        transaction.set(ref, {
+        parentMatches(current);
+        if (delta) {
+          const fields = { writeId: envelope.writeId, parentWriteId: envelope.parentWriteId,
+            updatedAt: sdk.serverTimestamp(), checkpoint: true };
+          for (const key of ['revision', 'activeDifficulty', 'chest', 'wallet']) {
+            if (!equalValue(current.state[key], envelope.state[key])) fields['state.' + key] = envelope.state[key];
+          }
+          for (const id of delta.mapIds) fields['state.maps.' + id] = envelope.state.maps[id];
+          if (delta.progressionChanged) fields['state.progression'] = envelope.state.progression;
+          transaction.update(ref, fields);
+        } else transaction.set(ref, {
           schemaVersion: 2, createdAt: current?.createdAt || sdk.serverTimestamp(),
           updatedAt: sdk.serverTimestamp(), writeId: envelope.writeId,
           parentWriteId: envelope.parentWriteId, state: envelope.state,
         });
       }, { maxAttempts: 3 }));
+      const stage = value => stageWordSearchSave({sdk, db, uid, envelope:value, check:()=>check(connection)});
+      let saved = false;
+      if (checkpointsAvailable && envelope.parentWriteId && envelope.writeId.length <= 122) {
+        const snapshot = await bounded(sdk.getDocFromServer(ref)); check(connection);
+        const current = snapshot.exists() ? snapshot.data() : null;
+        if (current?.writeId === envelope.writeId) return this.read();
+        parentMatches(current);
+        const delta = checkpointDelta(current?.state, envelope.state);
+        if (delta) {
+          const state = {...envelope.state,
+            maps: Object.fromEntries(delta.mapIds.map(id => [id, envelope.state.maps[id]]))};
+          if (!delta.progressionChanged) delete state.progression;
+          // A distinct proof ID leaves the full-stage retry usable on older rules.
+          // Existing validators check every changed map and any changed progression.
+          try {
+            await stage({...envelope, writeId:envelope.writeId + '_delta', state});
+            await save(delta);
+            saved = true;
+          }
+          catch (failure) {
+            if (!['permission-denied', 'cloud/invalid-stage'].includes(failure?.code)) throw failure;
+            checkpointsAvailable = false;
+          }
+        }
+      }
+      if (!saved) {
+        check(connection);
+        await stage(envelope);
+        await save(null);
+      }
       // A server read is the acknowledgment. If this fails, the persisted write
       // ID lets the controller recognize the committed write on reconnection.
       return this.read();

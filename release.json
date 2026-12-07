@@ -356,9 +356,9 @@
       "path": "/CardDeck/",
       "mode": "browser-local",
       "files": {
-        "index.html": "ff7084e64383618cb11fb373c19170af51bca0e0977c4a492245737526a27f67",
-        "style.css": "5b54dae167df62216370e9a1808fc363260239f0af4a4cf63482221f5494968b",
-        "deck.mjs": "7bcafcd01d8a8de301bdf13e6a96a0e171147d68e9878b6bfe9dc7670466f003"
+        "index.html": "04a7b61192015ae97c3b898ebe27f1e39c754d3227c3bcc6cef747c5c14805e1",
+        "style.css": "c5dc02fc2a8eee1219c89cfaf8d7a9b2acabbc8ed15866feb3f37ffbd1eb5593",
+        "deck.mjs": "02b55228dfdf6aac15f3beaacaf859d797013d05c43deea2697b3db4a54deccf"
       }
     }
   }

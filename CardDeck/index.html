@@ -18,8 +18,17 @@
 </div>
 <p id="status" role="status" aria-live="polite" aria-atomic="true">Deck ready. 52 cards left.</p>
 <div class="controls"><button type="button" id="draw">Draw card</button><button type="button" id="shuffle">Reshuffle</button></div>
+<div class="piles">
+  <button type="button" id="inspect-deck" aria-haspopup="dialog"><strong>Deck</strong><span id="deck-count">52 cards left</span></button>
+  <button type="button" id="inspect-discard" aria-haspopup="dialog"><strong>Discard pile</strong><span id="discard-count">0 cards</span></button>
+</div>
 </section>
-<p class="rule">Reshuffle puts all 52 cards back in the deck.</p>
+<dialog id="inspect" aria-labelledby="inspect-title">
+  <div class="inspect-header"><h2 id="inspect-title"></h2><button type="button" id="inspect-close" autofocus>Close</button></div>
+  <p id="inspect-summary"></p>
+  <ul id="inspect-cards"></ul>
+</dialog>
+<p class="rule">Drawn cards go into the discard pile. Reshuffle puts all 52 cards back in the deck.</p>
 </main>
 </body>
 </html>

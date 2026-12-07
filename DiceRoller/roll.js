@@ -1,6 +1,5 @@
 'use strict';
-const die=document.getElementById('die'), stage=document.getElementById('dice-stage'), result=document.getElementById('result'), total=document.getElementById('total');
-const picker=document.getElementById('die-kind'), quantity=document.getElementById('die-count');
+const result=document.getElementById('result'), total=document.getElementById('hand-total');
 const logDlg=document.getElementById('roll-log'), logEntries=document.getElementById('roll-entries'), logDescription=document.getElementById('log-description');
 const key='gomerGames.diceRoller.playerLog.v1', capacity=200;
 let entries=[],saveAvailable=true;
@@ -76,9 +75,8 @@ const cube=[
  const points=[[-1,1],[-1,-1],[1,-1],[1,1]].map(([x,y])=>add(center,add(scale(right,x),scale(up,y))));
  return {number,normal,up,right,center,points};
 });
-let sides=20;
 const facesFor=kind=>kind===6?cube:faces;
-function makeView(i,kind=sides){
+function makeView(i,kind){
  const svg=document.createElementNS(ns,'svg'), shapes=new Map();
  svg.setAttribute('viewBox','0 0 240 242');svg.setAttribute('focusable','false');
  if(i===0)svg.id='die-drawing';
@@ -125,7 +123,9 @@ function draw(view,q){
   const coords=f.points.map(p=>at(rotate(q,p),kind).map(x=>x.toFixed(2)).join(','));
   polygon.setAttribute('points',coords.join(' '));
   const brightness=27+Math.max(0,dot(n,light))*22;
-  polygon.setAttribute('fill','hsl('+(210-f.number%5)+', 57%, '+brightness.toFixed(1)+'%)');
+  const hue=kind===6?43-f.number%4:258-f.number%5;
+  polygon.setAttribute('fill','hsl('+hue+', '+(kind===6?78:59)+'%, '+(brightness+(kind===6?1:4)).toFixed(1)+'%)');
+  polygon.setAttribute('stroke',kind===6?'#ffe49b':'#e5d9ff');
   const right=rotate(q,f.right),up=rotate(q,f.up),[cx,cy]=at(center,kind);
   label.setAttribute('transform','matrix('+[right[0],-right[1],-up[0],up[1],cx,cy].map(x=>x.toFixed(4)).join(' ')+')');
   label.setAttribute('opacity',n[2]>.25?'1':'0');
@@ -133,22 +133,7 @@ function draw(view,q){
  svg.replaceChildren(...surfaces.map(x=>shapes.get(x.f.number).group));
 }
 const rand=new Uint32Array(1);
-let count=0,rolling=false,views=[],audio=null;
-function setup(announce=false){
- if(rolling)return;
- sides=picker.value==='6'?6:20;
- const number=Math.max(1,Math.min(5,Number(quantity.value)||1));
- const word=sides===6?'six':'twenty';
- die.dataset.quantity=number;
- die.setAttribute('aria-label',number===1?'Roll the '+word+'-sided die':'Roll '+number+' '+word+'-sided dice');
- views=Array.from({length:number},(_,i)=>makeView(i));
- stage.replaceChildren(...views.map(view=>view.svg));
- for(const view of views)draw(view,view.current);
- total.hidden=true; total.textContent='';
- if(announce)result.textContent=(number===1?'One '+word+'-sided die':number+' '+word+'-sided dice')+' selected. Ready to roll.';
-}
-picker.addEventListener('change',()=>setup(true)); quantity.addEventListener('change',()=>setup(true));
-setup();
+let count=0,rolling=false,audio=null;
 function clatter(short){
  const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
  if(!Audio)return;
@@ -186,10 +171,10 @@ function makeRoll(button,targets,output,onDone=null,isHand=false){
  });
  const finish=()=>{
   for(const {view,number,target} of rolls){view.current=target;draw(view,target);view.svg.dataset.result=number;}
-  button.removeAttribute('aria-busy');picker.disabled=quantity.disabled=false;rolling=false;
-  syncHandControls();
+  button.removeAttribute('aria-busy');rolling=false;
+  syncLabels();
   const picked=rolls.map(x=>({sides:x.view.kind,value:x.number})),sum=picked.reduce((a,b)=>a+b.value,0);
-  output.hidden=!isHand&&picked.length===1;output.textContent=(isHand?'Hand total ':'Total ')+sum;
+  if(output){output.hidden=false;output.textContent='Last hand roll: '+sum;}
   const names=picked.map(d=>isHand?'D'+d.sides+' '+d.value:d.value).join(', ');
   result.textContent=(isHand?'Hand roll ':'Roll ')+(++count)+': '+names+'.'+(picked.length>1?' Total '+sum+'.':'');
   onDone?.(picked);
@@ -198,8 +183,8 @@ function makeRoll(button,targets,output,onDone=null,isHand=false){
  clatter(reduced.matches);
  if(reduced.matches){finish();return;}
  const began=performance.now();
- rolling=true;picker.disabled=quantity.disabled=true;button.setAttribute('aria-busy','true');syncHandControls();
- output.hidden=true;
+ rolling=true;button.setAttribute('aria-busy','true');syncLabels();
+ if(output)output.hidden=true;
  const animate=now=>{
   const t=Math.min(1,Math.max(0,(now-began)/675));
   if(t===1||reduced.matches){finish();return;}
@@ -209,74 +194,111 @@ function makeRoll(button,targets,output,onDone=null,isHand=false){
  };
  requestAnimationFrame(animate);
 }
-die.addEventListener('click',()=>makeRoll(die,views,total));
-const handList=document.getElementById('hand-dice'),handSummary=document.getElementById('hand-summary'),handTotal=document.getElementById('hand-total');
-const handType=document.getElementById('hand-type'),addHand=document.getElementById('add-hand'),rollHand=document.getElementById('roll-hand');
-const handKey='gomerGames.diceRoller.hand.v1',maxHand=5;
-let hand=[], handId=0;
-try{
- const saved=JSON.parse(localStorage.getItem(handKey)||'[]');
- if(Array.isArray(saved)){
-  hand=saved.filter(d=>d&&[6,20].includes(d.sides)).slice(0,maxHand).map(d=>({id:++handId,sides:d.sides,selected:d.selected!==false}));
- }
-}catch{/* Device storage is optional. */}
-function saveHand(){
- try{localStorage.setItem(handKey,JSON.stringify(hand.map(({sides,selected})=>({sides,selected}))));}catch{/* Keep the current hand on screen. */}
-}
-function syncHandControls(){
- const picked=hand.filter(d=>d.selected).length;
- handSummary.textContent=hand.length?picked+' of '+hand.length+' selected':'No dice added';
- addHand.disabled=rolling||hand.length>=maxHand;
- handType.disabled=rolling;
- rollHand.disabled=rolling||picked===0;
- for(const control of handList.querySelectorAll('input,button'))control.disabled=rolling;
-}
-function renderHand(){
- const list=hand.map(item=>{
-  item.view??=makeView(null,item.sides);
-  draw(item.view,item.view.current);
-  item.view.svg.setAttribute('aria-hidden','true');
-  const li=document.createElement('li'), controls=document.createElement('div'), label=document.createElement('label');
-  li.className='hand-die';li.dataset.id=item.id;li.dataset.selected=item.selected;
-  controls.className='hand-die-actions';
-  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=item.selected;
-  const name='D'+item.sides+' die '+item.id;
-  checkbox.setAttribute('aria-label','Include '+name);
-  label.append(checkbox,'D'+item.sides);
-  checkbox.addEventListener('change',()=>{
-   item.selected=checkbox.checked;li.dataset.selected=item.selected;
-   syncHandControls();saveHand();
-  });
-  const remove=document.createElement('button');remove.type='button';remove.className='remove-die';
-  remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+name);
-  remove.addEventListener('click',()=>{
-   if(rolling)return;
-   hand=hand.filter(d=>d!==item);
-   renderHand();saveHand();addHand.focus();result.textContent=name+' removed.';
-  });
-  item.readout=document.createElement('p');item.readout.className='hand-value';
-  item.readout.textContent=item.last===undefined?'Not rolled':name+': '+item.last;
-  controls.append(label,remove);li.append(controls,item.view.svg,item.readout);
-  return li;
+const tableRoot=document.getElementById('table-dice'),palmRoot=document.getElementById('palm-dice'),palm=document.getElementById('palm'),felt=document.getElementById('felt');
+const poolType=document.getElementById('pool-type'),poolAdd=document.getElementById('pool-add'),rollHand=document.getElementById('roll-hand');
+const handCount=document.getElementById('hand-count'),palmTip=document.getElementById('palm-tip'),tableTip=document.getElementById('table-tip');
+const tableKey='gomerGames.diceRoller.tabletop.v1',limitDice=5;
+let pieces=[],serial=0,drag=null;
+function model(sides,zone='table'){
+ const id=++serial,view=makeView(null,sides),btn=document.createElement('button');
+ btn.type='button';btn.className='piece';btn.dataset.dieId=id;btn.dataset.sides=sides;
+ view.svg.setAttribute('aria-hidden','true');const badge=document.createElement('span');badge.className='die-badge';badge.textContent='D'+sides;
+ btn.append(view.svg,badge);draw(view,view.current);
+ const piece={id,sides,zone,view,btn,last:null,skipClick:false};
+ btn.addEventListener('pointerdown',e=>startDrag(e,piece));
+ btn.addEventListener('pointermove',moveDrag);
+ btn.addEventListener('pointerup',e=>finishDrag(e,true));
+ btn.addEventListener('pointercancel',e=>finishDrag(e,false));
+ btn.addEventListener('lostpointercapture',e=>finishDrag(e,false));
+ btn.addEventListener('click',e=>{
+  if(piece.skipClick){piece.skipClick=false;e.preventDefault();return;}
+  if(piece.zone==='table')makeRoll(btn,[view],null,values=>{piece.last=values[0].value;syncLabels();});
  });
- handList.replaceChildren(...list);
- syncHandControls();
+ return piece;
 }
-addHand.addEventListener('click',()=>{
- if(rolling||hand.length>=maxHand)return;
- const kind=handType.value==='6'?6:20;
- const item={id:++handId,sides:kind,selected:true};
- hand.push(item);renderHand();saveHand();
- if(addHand.disabled)rollHand.focus();
- result.textContent='D'+kind+' added to hand. '+handSummary.textContent+'.';
+function readState(){
+ try{
+  const own=localStorage.getItem(tableKey);
+  if(own!==null){
+   const list=JSON.parse(own);
+   if(Array.isArray(list))return list.filter(d=>d&&[6,20].includes(d.sides)).slice(0,limitDice);
+  }else{
+   const old=JSON.parse(localStorage.getItem('gomerGames.diceRoller.hand.v1')||'[]');
+   if(Array.isArray(old)&&old.length)return old.filter(d=>d&&[6,20].includes(d.sides)).slice(0,limitDice).map(d=>({sides:d.sides,zone:d.selected===false?'table':'hand'}));
+  }
+ }catch{/* No storage is also a permissible table. */}
+ return [];
+}
+function remember(){
+ try{localStorage.setItem(tableKey,JSON.stringify(pieces.map(({sides,zone})=>({sides,zone}))));}catch{/* The table still works in this tab. */}
+}
+function syncLabels(){
+ const count=pieces.filter(p=>p.zone==='hand').length;
+ handCount.textContent=count+' '+(count===1?'die':'dice');
+ rollHand.disabled=rolling||count===0;
+ poolAdd.disabled=rolling||pieces.length>=limitDice;
+ poolType.disabled=rolling;
+ resetDice.disabled=rolling||(pieces.length===1&&pieces[0].sides===20&&pieces[0].zone==='table');
+ palmTip.hidden=count>0;tableTip.hidden=pieces.every(p=>p.zone==='hand');
+ for(const p of pieces){
+  p.btn.setAttribute('aria-label',(p.zone==='table'?'Roll D':'D')+p.sides+' die '+p.id+(p.last===null?'':', last roll '+p.last)+(p.zone==='hand'?', in hand':''));
+  p.btn.dataset.zone=p.zone;
+ }
+}
+function renderZones(){
+ const table=pieces.filter(p=>p.zone==='table'), hand=pieces.filter(p=>p.zone==='hand');
+ tableRoot.dataset.count=table.length; palmRoot.dataset.count=hand.length;
+ tableRoot.replaceChildren(...table.map(p=>p.btn));
+ palmRoot.replaceChildren(...hand.map(p=>p.btn));
+ syncLabels();
+}
+const bounds=(e,node)=>{const b=node.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;};
+function startDrag(e,piece){
+ if(rolling||drag||e.button!==0||!e.isPrimary)return;
+ piece.skipClick=false;
+ drag={piece,id:e.pointerId,x:e.clientX,y:e.clientY,ghost:null};
+ piece.btn.setPointerCapture(e.pointerId);
+}
+function moveDrag(e){
+ if(!drag||e.pointerId!==drag.id)return;
+ if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+ if(!drag.ghost){
+  const ghost=document.createElement('div');ghost.className='drag-ghost';ghost.setAttribute('aria-hidden','true');
+  ghost.style.width=drag.piece.btn.getBoundingClientRect().width+'px';
+  ghost.append(drag.piece.view.svg.cloneNode(true));document.body.append(ghost);
+  drag.ghost=ghost;drag.piece.btn.classList.add('dragging');
+ }
+ drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+ palm.classList.toggle('highlight',bounds(e,palm)&&drag.piece.zone!=='hand');
+}
+function finishDrag(e,drop){
+ if(!drag||e.pointerId!==drag.id)return;
+ const {piece,ghost}=drag;drag=null;
+ if(piece.btn.hasPointerCapture(e.pointerId))piece.btn.releasePointerCapture(e.pointerId);
+ if(!ghost)return;
+ ghost.remove();piece.btn.classList.remove('dragging');palm.classList.remove('highlight');
+ piece.skipClick=true;
+ const zone=drop&&bounds(e,palm)?'hand':drop&&bounds(e,felt)?'table':piece.zone;
+ if(zone===piece.zone)return;
+ piece.zone=zone;renderZones();remember();
+ result.textContent='D'+piece.sides+' '+(zone==='hand'?'moved into your hand.':'returned to the table.');
+}
+poolAdd.addEventListener('click',()=>{
+ if(rolling||pieces.length>=limitDice)return;
+ const sides=poolType.value==='6'?6:20;
+ pieces.push(model(sides));renderZones();remember();result.textContent='D'+sides+' added to the table.';
+});
+const resetDice=document.getElementById('reset-table');
+resetDice.addEventListener('click',()=>{
+ if(rolling)return;
+ pieces=[model(20)];total.hidden=true;renderZones();remember();result.textContent='One D20 on the table. Roll log kept.';
 });
 rollHand.addEventListener('click',()=>{
- const selected=hand.filter(d=>d.selected);
- makeRoll(rollHand,selected.map(d=>d.view),handTotal,rolls=>{
-  for(let i=0;i<selected.length;i++){
-   selected[i].last=rolls[i].value;
-   selected[i].readout.textContent='D'+selected[i].sides+' die '+selected[i].id+': '+selected[i].last;
-  }
+ const hand=pieces.filter(p=>p.zone==='hand');
+ makeRoll(rollHand,hand.map(p=>p.view),total,values=>{
+  hand.forEach((p,i)=>p.last=values[i].value);syncLabels();
  },true);
 });
-renderHand();
+const saved=readState();
+pieces=saved.length?saved.map(p=>model(p.sides,p.zone==='hand'?'hand':'table')):[model(20)];
+renderZones();

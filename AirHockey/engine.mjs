@@ -1,5 +1,5 @@
 export let W = 400, H = 640;
-export const WALL = 14, PUCK = 15, MALLET = 32, WIN = 7;
+export const WALL = 14, PUCK = 15, MALLET = 32, WIN = 7, ROUND_COUNTDOWN = 3;
 export let GOAL = 80;
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const settings = { easy: { speed: 245, aim: 30 }, normal: { speed: 355, aim: 16 }, hard: { speed: 470, aim: 5 } };
@@ -26,9 +26,11 @@ export function resizeRink(g, width, height) {
 export function createGame(difficulty = 'normal') {
   return { difficulty: settings[difficulty] ? difficulty : 'normal', status: 'ready', scores: { player: 0, cpu: 0 },
     player: { x: W / 2, y: H - 120, vx: 0, vy: 0 }, cpu: { x: W / 2, y: 120, vx: 0, vy: 0 },
-    puck: { x: W / 2, y: H / 2, vx: 0, vy: 0 }, target: { x: W / 2, y: H - 120 }, time: 0, idle: 0, countdown: 1.2, lastScorer: null, railPin: null, pinServe: 0 };
+    puck: { x: W / 2, y: H / 2, vx: 0, vy: 0 }, target: { x: W / 2, y: H - 120 }, time: 0, idle: 0, countdown: ROUND_COUNTDOWN, servePhaseRemaining: 1.2, lastScorer: null, railPin: null, pinServe: 0 };
 }
 export function startGame(g) { if (g.status === 'ready') g.status = 'serve'; }
+export const isRoundCountdown = g => g.status === 'serve' && !g.pinServe;
+export const canMovePaddle = g => g.status === 'play' || isRoundCountdown(g);
 export function setTarget(g, x, y) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   g.target = { x: clamp(x, WALL + MALLET, W - WALL - MALLET), y: clamp(y, H / 2 + MALLET, H - WALL - MALLET) };
@@ -136,7 +138,7 @@ export function advancePuckPastMallets(p, mallets, duration, events) {
 function resetRally(g, scorer) {
   g.scores[scorer]++; g.lastScorer = scorer;
   if (g.scores[scorer] >= WIN) { g.status = 'over'; g.puck.vx = g.puck.vy = 0; return; }
-  g.status = 'serve'; g.countdown = 1.4; g.idle = 0; g.railPin = null; g.pinServe = 0;
+  g.status = 'serve'; g.countdown = ROUND_COUNTDOWN; g.servePhaseRemaining = 1.4; g.idle = 0; g.railPin = null; g.pinServe = 0;
   Object.assign(g.puck, { x: W / 2, y: H / 2, vx: 0, vy: 0 });
   Object.assign(g.player, { x: W / 2, y: H - 120, vx: 0, vy: 0 });
   Object.assign(g.cpu, { x: W / 2, y: 120, vx: 0, vy: 0 });
@@ -167,15 +169,27 @@ function recoverRailPin(g, p, inGoal, dt, events) {
   }
   g.railPin = null;
 }
-export function step(g, elapsed) {
+export function step(g, elapsed, roundElapsed = elapsed) {
   const events = [];
   if (!Number.isFinite(elapsed) || elapsed <= 0 || g.status === 'ready' || g.status === 'over') return events;
   const duration = Math.min(elapsed, .05), count = Math.ceil(duration * 240), dt = duration / count;
+  const roundDt = Number.isFinite(roundElapsed) ? Math.max(0, roundElapsed) / count : dt;
   for (let i = 0; i < count; i++) {
-    g.time += dt;
+    const round = isRoundCountdown(g);
+    // Maintain the old opening/next-serve phase, so the longer UI countdown
+    // does not change the outgoing puck vector or advance the CPU's aim phase.
+    if (!round || g.servePhaseRemaining > 0) {
+      g.time += dt;
+      if (round) g.servePhaseRemaining -= dt;
+    }
     if (g.status === 'serve') {
-      g.countdown -= dt;
-      if (g.countdown <= 0) {
+      if (round) move(g.player, g.target.x, g.target.y, 1350, dt);
+      g.countdown -= round ? roundDt : dt;
+      if (g.countdown <= (round ? 1e-9 : 0)) {
+        if (round) {
+          while (g.servePhaseRemaining > 0) { g.servePhaseRemaining -= dt; g.time += dt; }
+          g.countdown = 0;
+        }
         g.status = 'play';
         if (g.pinServe) {
           // Recheck after rotation; no mallet moves during this brief restart.

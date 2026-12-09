@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#122b30">
   <title>Air Hockey · Gomer Games</title>
   <link rel="icon" href="./icon.svg?v=8d1e06a19c0c">
-  <link rel="stylesheet" href="./styles.css?v=3d348e33362e">
-  <script type="module" src="./game.mjs?v=46c4e38fd0af"></script>
+  <link rel="stylesheet" href="./styles.css?v=ae20a4510867">
+  <script type="module" src="./game.mjs?v=9a5f0def7ec6"></script>
 </head>
 <body>
   <main class="layout" aria-label="Air Hockey">
@@ -30,6 +30,7 @@
           <div class="overlay-card"><div class="puck-mark" aria-hidden="true"><i></i></div><p id="overlay-kicker" class="eyebrow">YOUR TABLE IS READY</p><h2 id="overlay-title">Got a good angle?</h2><p id="overlay-copy">Take on the computer.<br>Protect your goal. Make it count.</p><button id="start" class="primary" type="button">Let's play</button><p class="overlay-hint">Drag anywhere on your half to move.</p></div>
         </div>
       </div>
+    <p id="countdown-status" class="status" aria-live="polite"></p>
     <p id="status" class="status" role="status" aria-live="polite">Pick your difficulty, then hit the table.</p>
   </main>
   <noscript><p class="no-script">Turn on JavaScript to play Air Hockey.</p></noscript>

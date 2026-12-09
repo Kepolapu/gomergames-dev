@@ -1,9 +1,9 @@
-import { W, H, WALL, GOAL, PUCK, MALLET, WIN, createGame, startGame, setTarget, step, resizeRink } from './engine.mjs?v=f6fe11ec1bbc';
+import { W, H, WALL, GOAL, PUCK, MALLET, WIN, createGame, startGame, setTarget, step, resizeRink, isRoundCountdown, canMovePaddle } from './engine.mjs?v=15cb919da31e';
 
 const $ = id => document.getElementById(id);
 const canvas = $('rink'), ctx = canvas.getContext('2d');
 let game = createGame(), paused = false, sound = false, audio, pointer = null, last = 0, accumulator = 0, trail = [], flash = 0;
-let landscape = false, seenWidth = 0, seenHeight = 0;
+let landscape = false, seenWidth = 0, seenHeight = 0, roundCredit = 0, announced = 0, goUntil = 0;
 const goalSide = () => landscape ? 'right' : 'bottom';
 const keys = new Set(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const colors = { mint: '#bbf2c3', coral: '#ef8c76', line: '#bdd0c4', dark: '#173c3d' };
@@ -37,7 +37,7 @@ function update() {
   }
 }
 function newMatch(start = false) {
-  game = createGame($('difficulty').value); paused = false; keys.clear(); pointer = null; trail = []; flash = 0; accumulator = 0;
+  game = createGame($('difficulty').value); paused = false; keys.clear(); pointer = null; trail = []; flash = 0; accumulator = 0; roundCredit = 0; announced = 0; goUntil = 0; last = 0; $('countdown-status').textContent = "";
   $('overlay').hidden = start;
   if (start) { startGame(game); $('status').textContent = 'First to 7. Your goal is at the ' + goalSide() + '.'; canvas.focus({ preventScroll: true }); }
   else { overlay('YOUR TABLE IS READY', 'Got a good angle?', 'Take on the computer. Protect your goal. Make it count.', "Let's play"); $('status').textContent = 'Pick your difficulty, then hit the table.'; }
@@ -45,11 +45,11 @@ function newMatch(start = false) {
 }
 function pause() {
   if (game.status === 'ready' || game.status === 'over' || paused) return;
-  paused = true; keys.clear(); pointer = null; accumulator = 0;
+  paused = true; keys.clear(); pointer = null; accumulator = 0; roundCredit = 0; announced = 0; goUntil = 0; last = 0; $('countdown-status').textContent = "";
   overlay('TAKE A BREATHER', 'Table on hold.', 'Your match will be right here.', 'Keep playing');
   $('status').textContent = 'Paused. Select Keep playing to resume.'; update(); $('start').focus({ preventScroll: true });
 }
-function resume() { paused = false; accumulator = 0; $('overlay').hidden = true; $('status').textContent = 'First to 7. Defend your goal and find an angle.'; update(); canvas.focus({ preventScroll: true }); }
+function resume() { paused = false; accumulator = 0; roundCredit = 0; last = 0; $('overlay').hidden = true; $('status').textContent = 'First to 7. Defend your goal and find an angle.'; update(); canvas.focus({ preventScroll: true }); }
 $('start').addEventListener('click', () => { tone('hit'); if (paused) resume(); else newMatch(true); });
 $('restart').addEventListener('click', () => { newMatch(); $('start').focus({ preventScroll: true }); });
 $('difficulty').addEventListener('change', () => newMatch());
@@ -64,12 +64,12 @@ function position(event) {
 }
 function aim(event) { setTarget(game, ...position(event)); }
 canvas.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || pointer !== null || paused || game.status !== 'play') return;
+  if (event.button !== 0 || pointer !== null || paused || !canMovePaddle(game)) return;
   if (position(event)[1] < H / 2) return;
   pointer = event.pointerId; canvas.setPointerCapture(pointer); canvas.focus({ preventScroll: true }); aim(event);
 });
 canvas.addEventListener('pointermove', event => {
-  if (paused || game.status !== 'play') return;
+  if (paused || !canMovePaddle(game)) return;
   if (event.pointerId === pointer || (event.pointerType === 'mouse' && pointer === null && position(event)[1] >= H / 2)) aim(event);
 });
 for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(name, event => { if (event.pointerId === pointer) pointer = null; });
@@ -138,22 +138,32 @@ function draw() {
   ctx.restore();
   drawMallet(game.cpu, colors.coral); drawMallet(game.player, colors.mint);
   if (flash > 0 && !reduced) { ctx.fillStyle = `rgba(187,242,195,${flash * .15})`; ctx.fillRect(0, 0, W, H); }
-  $('rally').textContent = !paused && game.status === 'serve' && !game.pinServe ? (game.lastScorer ? `${game.lastScorer === 'player' ? 'You score!' : 'CPU scores!'} · ${Math.max(1, Math.ceil(game.countdown))}` : 'Ready…') : '';
+  const digit = !paused && isRoundCountdown(game) ? Math.max(1, Math.ceil(game.countdown - 1e-9)) : 0;
+  $('rally').textContent = digit ? String(digit) : !paused && game.status === 'play' && game.time < goUntil ? 'Go!' : '';
+  if (digit && digit !== announced) $('countdown-status').textContent = digit === 3 ? 'Round starts in 3. Move your paddle now.' : String(digit);
+  else if (!digit && announced) $('countdown-status').textContent = paused ? '' : 'Go!';
+  announced = digit;
 }
 function frame(time) {
-  const elapsed = last ? Math.min((time - last) / 1000, .05) : 0; last = time;
+  const realElapsed = last ? (time - last) / 1000 : 0; last = time;
+  const elapsed = Math.min(realElapsed, .05);
   if (!paused && game.status !== 'ready' && game.status !== 'over') {
     accumulator += elapsed;
+    if (isRoundCountdown(game)) roundCredit += realElapsed;
     const events = [];
     while (accumulator >= 1 / 120) {
-      if (game.status === 'play' && keys.size) {
+      if (canMovePaddle(game) && keys.size) {
         let dx = Number(keys.has('arrowright') || keys.has('d')) - Number(keys.has('arrowleft') || keys.has('a'));
         let dy = Number(keys.has('arrowdown') || keys.has('s')) - Number(keys.has('arrowup') || keys.has('w'));
         if (landscape) [dx, dy] = [-dy, dx];
         const length = Math.hypot(dx, dy) || 1;
         setTarget(game, game.player.x + dx / length * 4.5, game.player.y + dy / length * 4.5);
       }
-      events.push(...step(game, 1 / 120)); accumulator -= 1 / 120;
+      const round = isRoundCountdown(game);
+      const result = step(game, 1 / 120, round ? roundCredit : 0);
+      if (round) roundCredit = 0;
+      if (round && result.includes('serve')) goUntil = game.time + .45;
+      events.push(...result); accumulator -= 1 / 120;
       if (game.status === 'over') break;
     }
     if (events.includes('release')) { trail = []; $('status').textContent = 'Puck reset in front of the goal. No point awarded.'; }

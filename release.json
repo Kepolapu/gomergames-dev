@@ -349,10 +349,10 @@
     "DiceRoller/index.html": "2d7a6d6e485afff3faffeeac7afb14a902dc3dffd1e4714539b4ff12fcb1035b",
     "DiceRoller/style.css": "39cff52f40666949379a8df2999c77a29da3b4fa0eee72a784ab74db9f8e69c5",
     "DiceRoller/roll.js": "421faee3b09ed9316940aa54ca1b109526f899b8e16d280859742fdc9a7f031b",
-    "AirHockey/index.html": "85aced648325ee3ed45ba096668326d3bdaef2e8cf1239af8d3c9fa64afcf479",
+    "AirHockey/index.html": "78b880dade143520721929f0b03bb46c8cfaf29acfd712050efc7dd94de5c266",
     "AirHockey/styles.css": "3d348e33362e568076346ada5d6676e98b73f4b6e9924cfc539069c549162b26",
-    "AirHockey/game.mjs": "aa359aef8c50dd34a6c189c5b8a7c420ceee53c6a96147e7c70a9d7348b5a301",
-    "AirHockey/engine.mjs": "aafe095d4e7db347617dd218ad1ffc119befd8b805515b7660b5305fda0142b8",
+    "AirHockey/game.mjs": "46c4e38fd0af5692a760c50b09e6040a1845e407c47287e665a2861c219159c1",
+    "AirHockey/engine.mjs": "f6fe11ec1bbcdc41e6c457ee1048c19bc5eafbc79e77ef0b6c7ebe0192eaff2a",
     "AirHockey/icon.svg": "8d1e06a19c0cc30359892c33706d4141db0a0066274373bdef32669e1af72568"
   },
   "mode": "hosted",
@@ -382,10 +382,10 @@
       "path": "/AirHockey/",
       "mode": "browser-local",
       "files": {
-        "index.html": "85aced648325ee3ed45ba096668326d3bdaef2e8cf1239af8d3c9fa64afcf479",
+        "index.html": "78b880dade143520721929f0b03bb46c8cfaf29acfd712050efc7dd94de5c266",
         "styles.css": "3d348e33362e568076346ada5d6676e98b73f4b6e9924cfc539069c549162b26",
-        "game.mjs": "aa359aef8c50dd34a6c189c5b8a7c420ceee53c6a96147e7c70a9d7348b5a301",
-        "engine.mjs": "aafe095d4e7db347617dd218ad1ffc119befd8b805515b7660b5305fda0142b8",
+        "game.mjs": "46c4e38fd0af5692a760c50b09e6040a1845e407c47287e665a2861c219159c1",
+        "engine.mjs": "f6fe11ec1bbcdc41e6c457ee1048c19bc5eafbc79e77ef0b6c7ebe0192eaff2a",
         "icon.svg": "8d1e06a19c0cc30359892c33706d4141db0a0066274373bdef32669e1af72568"
       }
     }

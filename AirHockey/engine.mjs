@@ -52,6 +52,87 @@ function contact(p, body, radius, events) {
     cap(p); events.push('hit');
   }
 }
+// Sweep the puck against linearly moving mallets over the same substep.
+const CONTACT_TIE = 1e-6, CONTACT_PAD = .02;
+function impactTime(p, b, duration) {
+  const dx = p.x - b.x, dy = p.y - b.y, vx = p.vx - b.vx, vy = p.vy - b.vy;
+  const r = PUCK + MALLET, c = dx * dx + dy * dy - r * r, d = dx * vx + dy * vy;
+  if (c < -1e-6 || (c <= 0 && d < 0)) return 0;
+  const a = vx * vx + vy * vy, discriminant = d * d - a * c;
+  if (d >= 0 || a <= 1e-8 || discriminant <= 0) return Infinity;
+  const t = Math.max(0, c / (-d + Math.sqrt(discriminant)));
+  return t <= duration ? t : Infinity;
+}
+export function advancePuckPastMallets(p, mallets, duration, events) {
+  const bodies = mallets.map(b => ({ x: b.x - b.vx * duration, y: b.y - b.vy * duration, vx: b.vx, vy: b.vy }));
+  function advance(t) {
+    p.x += p.vx * t; p.y += p.vy * t;
+    for (const b of bodies) { b.x += b.vx * t; b.y += b.vy * t; }
+  }
+  const r = PUCK + MALLET;
+  let remaining = duration;
+  for (let i = 0; i < 6 && remaining > 0; i++) {
+    const times = bodies.map(b => impactTime(p, b, remaining));
+    const first = Math.min(...times);
+    if (!Number.isFinite(first)) break;
+    advance(first); remaining -= first;
+    const active = bodies.flatMap((b, j) => {
+      const dx = p.x - b.x, dy = p.y - b.y, dist = Math.hypot(dx, dy);
+      if (times[j] > first + CONTACT_TIE && dist > r + 1e-6) return [];
+      const nx = dist > 1e-8 ? dx / dist : 0;
+      const ny = dist > 1e-8 ? dy / dist : (b.y < H / 2 ? 1 : -1);
+      const vn = (p.vx - b.vx) * nx + (p.vy - b.vy) * ny;
+      return [{ nx, ny, depth: Math.max(0, r + CONTACT_PAD - dist), impulse: Math.max(0, -1.94 * vn) }];
+    });
+    // Compute simultaneous impulses from the same incoming velocity, never from the other result.
+    const jx = active.reduce((x, n) => x + n.nx * n.impulse, 0);
+    const jy = active.reduce((y, n) => y + n.ny * n.impulse, 0);
+    if (active.some(n => n.impulse > 1e-8)) {
+      p.vx += jx; p.vy += jy; cap(p); events.push('hit');
+    }
+    const [a, b] = active;
+    let x = a.nx * a.depth, y = a.ny * a.depth;
+    if (b) {
+      const dot = a.nx * b.nx + a.ny * b.ny;
+      if (dot > -.96) {
+        const denom = 1 - dot * dot;
+        const onlyA = a.depth * dot >= b.depth, onlyB = b.depth * dot >= a.depth;
+        if (onlyA && onlyB) { x = (a.nx*a.depth + b.nx*b.depth)/2; y = (a.ny*a.depth + b.ny*b.depth)/2; }
+        else if (onlyA) { x = a.nx * a.depth; y = a.ny * a.depth; }
+        else if (onlyB) { x = b.nx * b.depth; y = b.ny * b.depth; }
+        else if (denom > 1e-8) {
+          const da = (a.depth - dot * b.depth) / denom, db = (b.depth - dot * a.depth) / denom;
+          x = a.nx * da + b.nx * db; y = a.ny * da + b.ny * db;
+        } else {
+          const d = Math.max(a.depth, b.depth) / Math.max(1, 1 + dot);
+          x = (a.nx + b.nx) * d; y = (a.ny + b.ny) * d;
+        }
+      } else {
+        // Opposed normals can trap the center. Exit perpendicular to the mallet axis;
+        // use the existing side/velocity, never a side chosen by paddle array order.
+        const [u,v] = bodies, dx = v.x - u.x, dy = v.y - u.y, len = Math.hypot(dx, dy);
+        if (len > 1e-8) {
+          const nx = -dy / len, ny = dx / len;
+          const off = (p.x - (u.x + v.x) / 2) * nx + (p.y - (u.y + v.y) / 2) * ny;
+          const toward = p.vx * nx + p.vy * ny;
+          const side = Math.abs(off) > 1e-8 ? Math.sign(off) : Math.abs(toward) > 1e-8 ? Math.sign(toward) : 0;
+          if (side) {
+            const along = ((p.x - u.x) * dx + (p.y - u.y) * dy) / len;
+            const lim = Math.max(0, r * r - along * along, r * r - (len - along) ** 2);
+            const amount = Math.max(0, Math.sqrt(lim) + CONTACT_PAD - Math.abs(off));
+            x = nx * side * amount; y = ny * side * amount;
+          } else { x = 0; y = 0; } // Perfect symmetry contains no information for picking a side.
+        }
+      }
+    }
+    p.x += x; p.y += y;
+    if (first < CONTACT_TIE) {
+      const nudge = Math.min(remaining, CONTACT_TIE);
+      advance(nudge); remaining -= nudge;
+    }
+  }
+  advance(remaining);
+}
 function resetRally(g, scorer) {
   g.scores[scorer]++; g.lastScorer = scorer;
   if (g.scores[scorer] >= WIN) { g.status = 'over'; g.puck.vx = g.puck.vy = 0; return; }
@@ -115,9 +196,8 @@ export function step(g, elapsed) {
     tx += Math.sin(g.time * 2.1) * (attack && ai === settings.easy ? 16 : ai.aim);
     const ty = attack ? p.y - (MALLET + 13) : 115;
     move(g.cpu, clamp(tx, WALL + MALLET, W - WALL - MALLET), clamp(ty, WALL + MALLET, H / 2 - MALLET), ai.speed, dt);
-    p.x += p.vx * dt; p.y += p.vy * dt;
+    advancePuckPastMallets(p, [g.player, g.cpu], dt, events);
     const drag = Math.exp(-.055 * dt); p.vx *= drag; p.vy *= drag;
-    contact(p, g.player, MALLET, events); contact(p, g.cpu, MALLET, events);
     for (const y of [WALL, H - WALL]) for (const x of [W / 2 - GOAL, W / 2 + GOAL])
       contact(p, { x, y, vx: 0, vy: 0 }, 4, events);
     if (p.x < WALL + PUCK) { p.x = WALL + PUCK; if (p.vx < 0) { p.vx *= -.97; events.push('wall'); } }

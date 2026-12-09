@@ -112,7 +112,7 @@ export function step(g, elapsed) {
     const p = g.puck, ai = settings[g.difficulty];
     const attack = p.y < H / 2 + 20;
     let tx = attack ? p.x + p.vx * .1 : W / 2 + (p.x - W / 2) * .4;
-    tx += Math.sin(g.time * 2.1) * ai.aim;
+    tx += Math.sin(g.time * 2.1) * (attack && ai === settings.easy ? 16 : ai.aim);
     const ty = attack ? p.y - (MALLET + 13) : 115;
     move(g.cpu, clamp(tx, WALL + MALLET, W - WALL - MALLET), clamp(ty, WALL + MALLET, H / 2 - MALLET), ai.speed, dt);
     p.x += p.vx * dt; p.y += p.vy * dt;

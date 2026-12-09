@@ -1,4 +1,4 @@
-import { W, H, WALL, GOAL, PUCK, MALLET, WIN, createGame, startGame, setTarget, step, resizeRink } from './engine.mjs?v=ea06c456a25f';
+import { W, H, WALL, GOAL, PUCK, MALLET, WIN, createGame, startGame, setTarget, step, resizeRink } from './engine.mjs?v=aafe095d4e7d';
 
 const $ = id => document.getElementById(id);
 const canvas = $('rink'), ctx = canvas.getContext('2d');

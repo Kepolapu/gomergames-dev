@@ -342,13 +342,18 @@
     "WordSearch/styles.css": "15a0cd1fa069b11b3c643b450d858c271d6acd862af8a99d61b02c05fb1a3a3d",
     "WordSearch/sw.js": "9c888776a7bc179c8abe43a3dc61c8bc4c989178f59d86f0c2d61ce40f97c306",
     "WordSearch/vendor/firebase-sdk.mjs": "50269ba0a97cd32ea9b8221cd53b643221ce0ea9cbf718fa19042f0a03b59575",
-    "index.html": "7de1ea328b36e6c4e5adb92cec55d2efdf7c90ec1709743668f86004fdbbfbb6",
+    "index.html": "c1b6e0a52a924c847cb64a4d7eaf4a6433b423bb52f1a0a1c4b6aec6dd75b50e",
     "CardDeck/index.html": "04a7b61192015ae97c3b898ebe27f1e39c754d3227c3bcc6cef747c5c14805e1",
     "CardDeck/style.css": "b475f1d575fe27f4f2bc8c5548d32362a44f27feec8ca6d10e2833b48ba98ce5",
     "CardDeck/deck.mjs": "02b55228dfdf6aac15f3beaacaf859d797013d05c43deea2697b3db4a54deccf",
     "DiceRoller/index.html": "2d7a6d6e485afff3faffeeac7afb14a902dc3dffd1e4714539b4ff12fcb1035b",
     "DiceRoller/style.css": "39cff52f40666949379a8df2999c77a29da3b4fa0eee72a784ab74db9f8e69c5",
-    "DiceRoller/roll.js": "421faee3b09ed9316940aa54ca1b109526f899b8e16d280859742fdc9a7f031b"
+    "DiceRoller/roll.js": "421faee3b09ed9316940aa54ca1b109526f899b8e16d280859742fdc9a7f031b",
+    "AirHockey/index.html": "3a6e91322133d5f7f1ccebd94b284b5ac781624c0917f5bbd6b3294394192ee0",
+    "AirHockey/styles.css": "8caa2f34386a8efaec0c3c5362a33f06efbdd576398b782b8b299b44715b288d",
+    "AirHockey/game.mjs": "9eb16cb59d8a5452d28e1162537e736b7bbcd4b0ced85a2ae802b6729a4086d1",
+    "AirHockey/engine.mjs": "075403648b2ddd4798339ceb12514420f7c0901741fef80de155ad0b2cbd36f2",
+    "AirHockey/icon.svg": "8d1e06a19c0cc30359892c33706d4141db0a0066274373bdef32669e1af72568"
   },
   "mode": "hosted",
   "projectId": "gomer-games-dev",
@@ -371,6 +376,17 @@
         "index.html": "e8366a1dd2d8ac84542a571367e6bde8dd95f61ab6125a31ec690b2cbde70ec9",
         "style.css": "39cff52f40666949379a8df2999c77a29da3b4fa0eee72a784ab74db9f8e69c5",
         "roll.js": "421faee3b09ed9316940aa54ca1b109526f899b8e16d280859742fdc9a7f031b"
+      }
+    },
+    "AirHockey": {
+      "path": "/AirHockey/",
+      "mode": "browser-local",
+      "files": {
+        "index.html": "3a6e91322133d5f7f1ccebd94b284b5ac781624c0917f5bbd6b3294394192ee0",
+        "styles.css": "8caa2f34386a8efaec0c3c5362a33f06efbdd576398b782b8b299b44715b288d",
+        "game.mjs": "9eb16cb59d8a5452d28e1162537e736b7bbcd4b0ced85a2ae802b6729a4086d1",
+        "engine.mjs": "075403648b2ddd4798339ceb12514420f7c0901741fef80de155ad0b2cbd36f2",
+        "icon.svg": "8d1e06a19c0cc30359892c33706d4141db0a0066274373bdef32669e1af72568"
       }
     }
   }

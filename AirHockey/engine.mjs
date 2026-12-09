@@ -11,6 +11,7 @@ export function resizeRink(g, width, height) {
   const scale = 400 / Math.min(width, height);
   W = width * scale; H = height * scale; GOAL = W * .2;
   if (!g) return;
+  g.railPin = null;
   for (const b of [g.player, g.cpu, g.puck, g.target]) { b.x *= W / oldW; b.y *= H / oldH; }
   for (const b of [g.player, g.cpu]) {
     b.x = clamp(b.x, WALL + MALLET, W - WALL - MALLET);
@@ -25,7 +26,7 @@ export function resizeRink(g, width, height) {
 export function createGame(difficulty = 'normal') {
   return { difficulty: settings[difficulty] ? difficulty : 'normal', status: 'ready', scores: { player: 0, cpu: 0 },
     player: { x: W / 2, y: H - 120, vx: 0, vy: 0 }, cpu: { x: W / 2, y: 120, vx: 0, vy: 0 },
-    puck: { x: W / 2, y: H / 2, vx: 0, vy: 0 }, target: { x: W / 2, y: H - 120 }, time: 0, idle: 0, countdown: 1.2, lastScorer: null };
+    puck: { x: W / 2, y: H / 2, vx: 0, vy: 0 }, target: { x: W / 2, y: H - 120 }, time: 0, idle: 0, countdown: 1.2, lastScorer: null, railPin: null, pinServe: 0 };
 }
 export function startGame(g) { if (g.status === 'ready') g.status = 'serve'; }
 export function setTarget(g, x, y) {
@@ -54,11 +55,36 @@ function contact(p, body, radius, events) {
 function resetRally(g, scorer) {
   g.scores[scorer]++; g.lastScorer = scorer;
   if (g.scores[scorer] >= WIN) { g.status = 'over'; g.puck.vx = g.puck.vy = 0; return; }
-  g.status = 'serve'; g.countdown = 1.4; g.idle = 0;
+  g.status = 'serve'; g.countdown = 1.4; g.idle = 0; g.railPin = null; g.pinServe = 0;
   Object.assign(g.puck, { x: W / 2, y: H / 2, vx: 0, vy: 0 });
   Object.assign(g.player, { x: W / 2, y: H - 120, vx: 0, vy: 0 });
   Object.assign(g.cpu, { x: W / 2, y: 120, vx: 0, vy: 0 });
   g.target = { x: W / 2, y: H - 120 };
+}
+function recoverRailPin(g, p, inGoal, dt, events) {
+  const margin = WALL + PUCK, near = 9;
+  const rail = p.x <= margin + near || p.x >= W - margin - near ||
+    (!inGoal && (p.y <= margin + near || p.y >= H - margin - near));
+  const nearMallet = [g.player, g.cpu].some(b => Math.hypot(p.x - b.x, p.y - b.y) < PUCK + MALLET + 7);
+  if (!rail || !nearMallet) { g.railPin = null; return; }
+  if (!g.railPin || Math.hypot(p.x - g.railPin.x, p.y - g.railPin.y) > PUCK * 1.25) {
+    g.railPin = { x: p.x, y: p.y, time: 0 }; return;
+  }
+  if ((g.railPin.time += dt) < .55) return;
+  // A high-speed collision can pin the puck against a rail without letting it travel.
+  // Restart play in front of the goal on the stuck side, without giving either player a point.
+  const top = p.y < H / 2, side = p.x > W / 2 ? 1 : -1;
+  const rows = [WALL + 76, WALL + 110, WALL + 145], offsets = [0, side * 56, -side * 56, side * 94, -side * 94];
+  for (const row of rows) for (const offset of offsets) {
+    const x = W / 2 + offset, y = top ? row : H - row;
+    if ([g.player, g.cpu].every(b => Math.hypot(x - b.x, y - b.y) > PUCK + MALLET + 8)) {
+      Object.assign(p, { x, y, vx: 0, vy: 0 });
+      g.railPin = null; g.idle = 0; g.pinServe = top ? 1 : -1;
+      g.status = 'serve'; g.countdown = .68;
+      events.push('release'); return;
+    }
+  }
+  g.railPin = null;
 }
 export function step(g, elapsed) {
   const events = [];
@@ -69,8 +95,16 @@ export function step(g, elapsed) {
     if (g.status === 'serve') {
       g.countdown -= dt;
       if (g.countdown <= 0) {
-        g.status = 'play'; g.puck.vx = Math.sin(g.time * 2.3) * 110;
-        g.puck.vy = g.lastScorer === 'cpu' ? 270 : -270; events.push('serve');
+        g.status = 'play';
+        if (g.pinServe) {
+          // Recheck after rotation; no mallet moves during this brief restart.
+          g.puck.vx = (W / 2 - g.puck.x) * .46;
+          g.puck.vy = g.pinServe * 310; g.pinServe = 0;
+        } else {
+          g.puck.vx = Math.sin(g.time * 2.3) * 110;
+          g.puck.vy = g.lastScorer === 'cpu' ? 270 : -270;
+        }
+        events.push('serve');
       }
       continue;
     }
@@ -96,6 +130,7 @@ export function step(g, elapsed) {
     if (p.y < -PUCK || p.y > H + PUCK) {
       resetRally(g, p.y < 0 ? 'player' : 'cpu'); events.push('goal'); break;
     }
+    recoverRailPin(g, p, inGoal, dt, events);
     g.idle = Math.hypot(p.vx, p.vy) < 90 ? g.idle + dt : 0;
     if (g.idle > 2.5) { p.vy = p.y < H / 2 ? 200 : -200; p.vx = (W / 2 - p.x) * .6; g.idle = 0; }
     cap(p);

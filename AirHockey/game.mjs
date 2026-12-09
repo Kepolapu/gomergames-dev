@@ -1,4 +1,4 @@
-import { W, H, WALL, GOAL, PUCK, MALLET, WIN, createGame, startGame, setTarget, step, resizeRink } from './engine.mjs?v=d9ea6c43b57d';
+import { W, H, WALL, GOAL, PUCK, MALLET, WIN, createGame, startGame, setTarget, step, resizeRink } from './engine.mjs?v=ea06c456a25f';
 
 const $ = id => document.getElementById(id);
 const canvas = $('rink'), ctx = canvas.getContext('2d');
@@ -132,10 +132,13 @@ function draw() {
   }
   if (!reduced) trail.forEach((p, i) => circle(p.x, p.y, PUCK * i / trail.length, `rgba(41,78,74,${i / trail.length * .12})`));
   const p = game.puck;
+  ctx.save();
+  if (game.pinServe && !reduced) ctx.globalAlpha = .55 + .45 * Math.abs(Math.cos(game.countdown * Math.PI / .68));
   circle(p.x, p.y + 3, PUCK + 1, '#123a3a30'); circle(p.x, p.y, PUCK, '#244b49', '#153836', 2); circle(p.x - 2, p.y - 3, 3, '#66847a');
+  ctx.restore();
   drawMallet(game.cpu, colors.coral); drawMallet(game.player, colors.mint);
   if (flash > 0 && !reduced) { ctx.fillStyle = `rgba(187,242,195,${flash * .15})`; ctx.fillRect(0, 0, W, H); }
-  $('rally').textContent = !paused && game.status === 'serve' ? (game.lastScorer ? `${game.lastScorer === 'player' ? 'You score!' : 'CPU scores!'} · ${Math.max(1, Math.ceil(game.countdown))}` : 'Ready…') : '';
+  $('rally').textContent = !paused && game.status === 'serve' && !game.pinServe ? (game.lastScorer ? `${game.lastScorer === 'player' ? 'You score!' : 'CPU scores!'} · ${Math.max(1, Math.ceil(game.countdown))}` : 'Ready…') : '';
 }
 function frame(time) {
   const elapsed = last ? Math.min((time - last) / 1000, .05) : 0; last = time;
@@ -153,6 +156,7 @@ function frame(time) {
       events.push(...step(game, 1 / 120)); accumulator -= 1 / 120;
       if (game.status === 'over') break;
     }
+    if (events.includes('release')) { trail = []; $('status').textContent = 'Puck reset in front of the goal. No point awarded.'; }
     if (events.includes('goal')) {
       tone('goal'); trail = []; flash = 1;
       $('status').textContent = `${game.lastScorer === 'player' ? 'You score!' : 'CPU scores!'} You ${game.scores.player}, computer ${game.scores.cpu}.`; update();

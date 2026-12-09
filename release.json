@@ -349,10 +349,10 @@
     "DiceRoller/index.html": "2d7a6d6e485afff3faffeeac7afb14a902dc3dffd1e4714539b4ff12fcb1035b",
     "DiceRoller/style.css": "39cff52f40666949379a8df2999c77a29da3b4fa0eee72a784ab74db9f8e69c5",
     "DiceRoller/roll.js": "421faee3b09ed9316940aa54ca1b109526f899b8e16d280859742fdc9a7f031b",
-    "AirHockey/index.html": "3a6e91322133d5f7f1ccebd94b284b5ac781624c0917f5bbd6b3294394192ee0",
-    "AirHockey/styles.css": "8caa2f34386a8efaec0c3c5362a33f06efbdd576398b782b8b299b44715b288d",
-    "AirHockey/game.mjs": "9eb16cb59d8a5452d28e1162537e736b7bbcd4b0ced85a2ae802b6729a4086d1",
-    "AirHockey/engine.mjs": "075403648b2ddd4798339ceb12514420f7c0901741fef80de155ad0b2cbd36f2",
+    "AirHockey/index.html": "b157c83bceec942716c3d53e7f3d6f5118bd7ed672d5e48eae18b126fbee488f",
+    "AirHockey/styles.css": "3d348e33362e568076346ada5d6676e98b73f4b6e9924cfc539069c549162b26",
+    "AirHockey/game.mjs": "c51280448647af8ae2cfe7fb168ad3607ce40532d57a6e59280e90c0a3c15fb1",
+    "AirHockey/engine.mjs": "d9ea6c43b57d5841a044ce8363b37bee00637420fd187baa29d5fa45638a79be",
     "AirHockey/icon.svg": "8d1e06a19c0cc30359892c33706d4141db0a0066274373bdef32669e1af72568"
   },
   "mode": "hosted",
@@ -382,10 +382,10 @@
       "path": "/AirHockey/",
       "mode": "browser-local",
       "files": {
-        "index.html": "3a6e91322133d5f7f1ccebd94b284b5ac781624c0917f5bbd6b3294394192ee0",
-        "styles.css": "8caa2f34386a8efaec0c3c5362a33f06efbdd576398b782b8b299b44715b288d",
-        "game.mjs": "9eb16cb59d8a5452d28e1162537e736b7bbcd4b0ced85a2ae802b6729a4086d1",
-        "engine.mjs": "075403648b2ddd4798339ceb12514420f7c0901741fef80de155ad0b2cbd36f2",
+        "index.html": "b157c83bceec942716c3d53e7f3d6f5118bd7ed672d5e48eae18b126fbee488f",
+        "styles.css": "3d348e33362e568076346ada5d6676e98b73f4b6e9924cfc539069c549162b26",
+        "game.mjs": "c51280448647af8ae2cfe7fb168ad3607ce40532d57a6e59280e90c0a3c15fb1",
+        "engine.mjs": "d9ea6c43b57d5841a044ce8363b37bee00637420fd187baa29d5fa45638a79be",
         "icon.svg": "8d1e06a19c0cc30359892c33706d4141db0a0066274373bdef32669e1af72568"
       }
     }

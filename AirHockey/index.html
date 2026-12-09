@@ -9,26 +9,20 @@
   <meta name="theme-color" content="#122b30">
   <title>Air Hockey · Gomer Games</title>
   <link rel="icon" href="./icon.svg?v=8d1e06a19c0c">
-  <link rel="stylesheet" href="./styles.css?v=8caa2f34386a">
-  <script type="module" src="./game.mjs?v=9eb16cb59d8a"></script>
+  <link rel="stylesheet" href="./styles.css?v=3d348e33362e">
+  <script type="module" src="./game.mjs?v=c51280448647"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="/">GOMER <span>GAMES</span></a><span class="dev-label">THE DEV ARCADE</span></header>
-  <main class="layout">
-    <section class="intro" aria-labelledby="title">
-      <p class="eyebrow">QUICK HANDS. CLEAN SHOTS.</p>
-      <h1 id="title">Air<br><span>Hockey.</span></h1>
-      <p class="description">A little table.<br>A proper rivalry.</p>
-      <div class="instructions"><span class="instruction-icon" aria-hidden="true">◎</span><p>Drag the mint paddle on your half. Find an angle. First to <strong>7</strong> takes the table.</p></div>
-      <p class="keyboard-tip">Mouse, touch, or arrow keys.<br>Space to pause. Your side is mint.</p>
-      <a class="back" href="/">Back to Dev hub</a>
-    </section>
-    <section class="arcade" aria-label="Air Hockey game">
+  <main class="layout" aria-label="Air Hockey">
+    <header class="topbar" aria-label="Match controls">
+      <a class="brand" href="/" aria-label="Back to Dev hub"><span aria-hidden="true">←</span><span class="brand-name">Air Hockey</span></a>
       <div class="scoreboard" aria-label="Score">
         <div class="score-side you"><span>YOU</span><strong id="player-score">0</strong></div>
-        <div class="score-center"><span class="tiny-puck" aria-hidden="true"></span><span>FIRST TO 7</span></div>
+        <span class="score-center" aria-label="First to seven">/</span>
         <div class="score-side cpu"><strong id="cpu-score">0</strong><span>CPU</span></div>
       </div>
+      <div class="toolbar"><select id="difficulty" aria-label="Computer difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select><button id="sound" class="compact-button" type="button" aria-pressed="false"><span id="sound-icon" class="compact-icon" aria-hidden="true">♫</span><span id="sound-label" class="control-label">Sound off</span></button><button id="pause" type="button" disabled>Pause</button><button id="restart" class="compact-button" type="button"><span class="compact-icon" aria-hidden="true">↻</span><span class="control-label">New match</span></button></div>
+    </header>
       <div class="rink-wrap">
         <canvas id="rink" width="400" height="640" tabindex="0" aria-label="Air hockey table. Use arrow keys or WASD to move your mint paddle. Space pauses. Your goal is at the bottom.">Air Hockey requires canvas support.</canvas>
         <div id="rally" class="rally" aria-hidden="true"></div>
@@ -36,11 +30,8 @@
           <div class="overlay-card"><div class="puck-mark" aria-hidden="true"><i></i></div><p id="overlay-kicker" class="eyebrow">YOUR TABLE IS READY</p><h2 id="overlay-title">Got a good angle?</h2><p id="overlay-copy">Take on the computer.<br>Protect your goal. Make it count.</p><button id="start" class="primary" type="button">Let's play</button><p class="overlay-hint">Drag anywhere on your half to move.</p></div>
         </div>
       </div>
-      <div class="toolbar"><label class="difficulty">CPU <select id="difficulty" aria-label="Computer difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="pause" type="button" disabled>Pause</button><button id="restart" type="button">New match</button></div>
-      <p id="status" class="status" role="status" aria-live="polite">Pick your difficulty, then hit the table.</p>
-    </section>
+    <p id="status" class="status" role="status" aria-live="polite">Pick your difficulty, then hit the table.</p>
   </main>
-  <footer><span>A GOMER GAMES ORIGINAL</span><span>JUST ONE MORE MATCH.</span></footer>
   <noscript><p class="no-script">Turn on JavaScript to play Air Hockey.</p></noscript>
 </body>
 </html>

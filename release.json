@@ -346,9 +346,9 @@
     "CardDeck/index.html": "04a7b61192015ae97c3b898ebe27f1e39c754d3227c3bcc6cef747c5c14805e1",
     "CardDeck/style.css": "b475f1d575fe27f4f2bc8c5548d32362a44f27feec8ca6d10e2833b48ba98ce5",
     "CardDeck/deck.mjs": "02b55228dfdf6aac15f3beaacaf859d797013d05c43deea2697b3db4a54deccf",
-    "DiceRoller/index.html": "2d7a6d6e485afff3faffeeac7afb14a902dc3dffd1e4714539b4ff12fcb1035b",
-    "DiceRoller/style.css": "39cff52f40666949379a8df2999c77a29da3b4fa0eee72a784ab74db9f8e69c5",
-    "DiceRoller/roll.js": "421faee3b09ed9316940aa54ca1b109526f899b8e16d280859742fdc9a7f031b",
+    "DiceRoller/index.html": "aed47994b8e4b97b243aa56607fce27bda4e180ad470d18cca9fa19a50d520e5",
+    "DiceRoller/style.css": "47d4553fead76de4455b100b1d3ac266e2e386e39b4904d89a7ad2814786ab24",
+    "DiceRoller/roll.js": "8b76210b58dcde26c162f5e01cc0955b6ad9f48a3bdacdbf55ce3c719b8a7be4",
     "AirHockey/index.html": "4f11d6e9e13058ff9a47fb7dbb4b67019304cf8f001abcc5282463f7f12ed26c",
     "AirHockey/styles.css": "ae20a4510867244ddc4cfd826c7c5353665ce69a8a195adf3b2648d1bc0c5089",
     "AirHockey/game.mjs": "9a5f0def7ec6e2571680c6c7566590255a5dc053661ee3586e70709cadfee3ec",
@@ -373,9 +373,9 @@
       "path": "/DiceRoller/",
       "mode": "browser-local",
       "files": {
-        "index.html": "e8366a1dd2d8ac84542a571367e6bde8dd95f61ab6125a31ec690b2cbde70ec9",
-        "style.css": "39cff52f40666949379a8df2999c77a29da3b4fa0eee72a784ab74db9f8e69c5",
-        "roll.js": "421faee3b09ed9316940aa54ca1b109526f899b8e16d280859742fdc9a7f031b"
+        "index.html": "aed47994b8e4b97b243aa56607fce27bda4e180ad470d18cca9fa19a50d520e5",
+        "style.css": "47d4553fead76de4455b100b1d3ac266e2e386e39b4904d89a7ad2814786ab24",
+        "roll.js": "8b76210b58dcde26c162f5e01cc0955b6ad9f48a3bdacdbf55ce3c719b8a7be4"
       }
     },
     "AirHockey": {

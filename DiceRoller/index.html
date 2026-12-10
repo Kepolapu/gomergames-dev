@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dice Roller</title><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="description" content="Roll dice on a virtual tabletop. Drag dice into your hand to roll them together.">
-<link rel="stylesheet" href="./style.css?v=39cff52f4066">
+<link rel="stylesheet" href="./style.css?v=47d4553fead7">
 <main class="tabletop" aria-label="Dice tabletop">
 <header class="table-bar">
 <div><h1>Dice Roller</h1><p id="hint">Drag dice into your hand.</p></div>
@@ -21,7 +21,7 @@
 <path d="M111 228C108 203 90 184 67 168C54 160 41 151 28 135C20 125 21 118 26 114C32 110 39 115 47 121L69 138C73 141 78 138 76 132L54 45C51 36 55 30 62 29C70 27 76 34 78 42L96 98L91 24C91 15 96 10 103 11C111 11 115 17 115 26L120 95L130 17C132 8 138 4 145 6C153 8 155 14 153 24L144 100L165 38C169 28 175 25 182 28C189 32 190 38 186 48L169 113C180 112 191 119 193 130C200 154 177 175 176 194C175 205 184 216 192 228Z" fill="url(#skin)" stroke="#f4c499" stroke-width="2.8" stroke-linejoin="round"/>
 <path d="M76 147C101 139 116 150 125 171M102 129C124 121 144 125 157 135M132 189C145 180 157 174 167 160M94 181C110 183 119 194 122 204" fill="none" stroke="#844c3b" stroke-opacity=".52" stroke-width="2.2" stroke-linecap="round"/>
 </svg>
-<p id="palm-tip">Drop dice here</p><div class="palm-dice" id="palm-dice" aria-label="Dice in hand"></div>
+<p id="palm-tip">Drop dice here, then toss</p><div class="palm-dice" id="palm-dice" aria-label="Dice in hand"></div>
 </div>
 <button type="button" id="roll-hand" disabled>Roll Hand</button>
 <p id="hand-total" class="hand-total" hidden></p>
@@ -29,4 +29,4 @@
 <p id="result" class="sr-only" role="status" aria-live="polite" aria-atomic="true">One D20 on the table. Ready to roll.</p>
 <dialog id="roll-log" aria-labelledby="log-title"><div class="log-header"><h2 id="log-title">Player roll log</h2><button type="button" id="close-log" autofocus>Close</button></div>
 <p id="log-description">Stored on this device. Most recent rolls first.</p><ol id="roll-entries"></ol></dialog>
-</main><script src="./roll.js?v=421faee3b09e"></script></html>
+</main><script src="./roll.js?v=8b76210b58dc"></script></html>

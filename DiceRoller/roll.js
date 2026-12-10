@@ -159,7 +159,7 @@ function clatter(short){
   else audio.resume().then(()=>{if(audio.state==='running')play();}).catch(()=>{});
  }catch{/* A restricted audio session is not a failed roll. */}
 }
-function makeRoll(button,targets,output,onDone=null,isHand=false){
+function makeRoll(button,targets,output,onDone=null,isHand=false,toss=null){
  if(rolling||!targets.length)return;
  if(typeof globalThis.crypto?.getRandomValues!=='function'){result.className='hint';result.textContent='Random rolls are unavailable in this browser.';return;}
  const rolledAt=new Date().toISOString();
@@ -181,15 +181,19 @@ function makeRoll(button,targets,output,onDone=null,isHand=false){
   logRoll(picked,rolledAt);
  };
  clatter(reduced.matches);
- if(reduced.matches){finish();return;}
+ if(reduced.matches){toss?.land();finish();return;}
  const began=performance.now();
  rolling=true;button.setAttribute('aria-busy','true');syncLabels();
  if(output)output.hidden=true;
+ const flight=toss?.launch();
  const animate=now=>{
-  const t=Math.min(1,Math.max(0,(now-began)/675));
-  if(t===1||reduced.matches){finish();return;}
-  const eased=1-(1-t)**3;
-  for(const {view,axis,from,target} of rolls)draw(view,mul(Q(axis,4*Math.PI*eased),slerp(from,target,eased)));
+  const elapsed=now-began;
+  if(elapsed>=(flight?.duration ?? 675)||reduced.matches){flight?.clear();finish();return;}
+  for(const [i,{view,axis,from,target}] of rolls.entries()){
+   const t=Math.min(1,Math.max(0,(elapsed-(flight?i*flight.stagger:0))/(flight?.travel ?? 675)));
+   const eased=1-(1-t)**3;
+   draw(view,mul(Q(axis,4*Math.PI*eased),slerp(from,target,eased)));
+  }
   requestAnimationFrame(animate);
  };
  requestAnimationFrame(animate);
@@ -247,7 +251,12 @@ function syncLabels(){
 }
 function renderZones(){
  const table=pieces.filter(p=>p.zone==='table'), hand=pieces.filter(p=>p.zone==='hand');
- tableRoot.dataset.count=table.length; palmRoot.dataset.count=hand.length;
+ tableRoot.dataset.pool=pieces.length; palmRoot.dataset.count=hand.length;
+ // Reserve every die's slot even while it is in the hand. Other dice don't slide when released.
+ for(const [i,p] of pieces.entries()){
+  p.btn.style.setProperty('--table-column',String([2,1,3,1,3][i]));
+  p.btn.style.setProperty('--table-row',String(i<3?1:2));
+ }
  tableRoot.replaceChildren(...table.map(p=>p.btn));
  palmRoot.replaceChildren(...hand.map(p=>p.btn));
  syncLabels();
@@ -293,11 +302,40 @@ resetDice.addEventListener('click',()=>{
  if(rolling)return;
  pieces=[model(20)];total.hidden=true;renderZones();remember();result.textContent='One D20 on the table. Roll log kept.';
 });
+function handToss(hand){
+ const travel=720, stagger=58, animations=[];
+ const land=()=>{for(const p of hand)p.zone='table';renderZones();remember();};
+ return {land,launch(){
+  const starts=hand.map(p=>p.btn.getBoundingClientRect());
+  land();
+  const top=felt.getBoundingClientRect().top;
+  for(const [i,p] of hand.entries()){
+   if(typeof p.btn.animate!=='function')continue;
+   const from=starts[i],to=p.btn.getBoundingClientRect();
+   if(!to.width)continue;
+   const x=from.left+from.width/2-to.left-to.width/2, y=from.top+from.height/2-to.top-to.height/2;
+   const scale=Math.max(.15,Math.min(1.1,from.width/to.width));
+   const lift=Math.min(51+i*3,Math.max(10,to.top-top+25));
+   const at=(t,z,k)=>'translate('+x*(1-t)+'px,'+(y*(1-t)-z)+'px) scale('+k+')';
+   animations.push(p.btn.animate([
+    {offset:0,transform:at(0,0,scale),easing:'cubic-bezier(.26,.04,.52,.81)'},
+    {offset:.38,transform:at(.62,lift,1.11),easing:'cubic-bezier(.5,.18,.72,1)'},
+    {offset:.73,transform:at(.99,0,.91),easing:'ease-out'},
+    {offset:.87,transform:at(1,Math.min(12,lift*.34),1.03),easing:'ease-in'},
+    {offset:1,transform:at(1,0,1)}
+   ],{duration:travel,delay:i*stagger,fill:'both'}));
+  }
+  const clear=()=>{removeEventListener('resize',clear);for(const a of animations)a.cancel();};
+  addEventListener('resize',clear,{once:true});
+  return {travel,stagger,duration:travel+Math.max(0,hand.length-1)*stagger,clear};
+ }};
+}
 rollHand.addEventListener('click',()=>{
  const hand=pieces.filter(p=>p.zone==='hand');
+ if(drag||!hand.length)return;
  makeRoll(rollHand,hand.map(p=>p.view),total,values=>{
   hand.forEach((p,i)=>p.last=values[i].value);syncLabels();
- },true);
+ },true,handToss(hand));
 });
 const saved=readState();
 pieces=saved.length?saved.map(p=>model(p.sides,p.zone==='hand'?'hand':'table')):[model(20)];

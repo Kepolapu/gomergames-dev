@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const key = 'wordSearch.appearance.v1';
-  const themes = new Set(['current', 'sea-glass', 'midnight-gold']);
+  const themes = new Map([['current', 'Current'], ['sea-glass', 'Sea Glass'], ['midnight-gold', 'Midnight Gold']]);
   const root = document.documentElement;
   const open = document.getElementById('home-customize');
   const dialog = document.getElementById('appearance-dialog');
@@ -12,7 +12,11 @@
     const saved = localStorage.getItem(key);
     if (themes.has(saved)) active = saved;
   } catch {}
-  root.dataset.appearance = active;
+  function apply(theme) {
+    root.dataset.appearance = theme;
+    open.textContent = theme === 'current' ? 'Customize' : 'Customize: ' + themes.get(theme);
+  }
+  apply(active);
 
   function showPreview(theme) { preview.dataset.appearance = theme; }
   open.addEventListener('click', () => {
@@ -26,7 +30,7 @@
     const theme = form.elements.theme.value;
     if (!themes.has(theme)) return;
     active = theme;
-    root.dataset.appearance = theme;
+    apply(theme);
     try { localStorage.setItem(key, theme); } catch {}
     dialog.close();
   });

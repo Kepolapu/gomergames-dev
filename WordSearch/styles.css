@@ -477,3 +477,18 @@ dialog .save-notice:not(:empty) { margin: -8px 0 16px; }
 :root[data-appearance]:not([data-appearance="current"]) .word-panel { color: var(--theme-ink); }
 :root[data-appearance]:not([data-appearance="current"]) .home-play,
 :root[data-appearance]:not([data-appearance="current"]) .home-play:hover:not(:disabled) { background: var(--theme-accent); color: var(--theme-on-accent); border-color: var(--theme-edge); }
+
+/* Make the applied theme visible around the puzzle without moving its controls. */
+:root[data-appearance="sea-glass"] { --theme-wash: linear-gradient(155deg, #bbefe4bb, #07574dbb); --theme-rail: #357f70; }
+:root[data-appearance="midnight-gold"] { --theme-wash: linear-gradient(155deg, #1e1c37df, #312549dc); --theme-rail: #8d6b32; }
+:root[data-appearance]:not([data-appearance="current"]) body::before { background: var(--theme-wash); }
+:root[data-appearance]:not([data-appearance="current"]) .game-header :is(.header-icon-button,.header-icon-button:hover:not(:disabled)) {
+  background: var(--theme-accent); color: var(--theme-on-accent);
+}
+:root[data-appearance]:not([data-appearance="current"]) .settings-button svg { filter: none; }
+:root[data-appearance]:not([data-appearance="current"]) .progress-track > div { background: var(--theme-rail); }
+:root[data-appearance="midnight-gold"] .home-identity h1,
+:root[data-appearance="midnight-gold"] :is(.home-round,.home-difficulty,.home-difficulty:hover:not(:disabled)) {
+  color: #fff7df; text-shadow: 0 1px 3px #211932;
+}
+:root[data-appearance="midnight-gold"] .home-identity h1 span { color: #ffdc86; }

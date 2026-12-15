@@ -31,8 +31,7 @@
 .account-screen :is(button,input) { border-radius: var(--ws-radius); accent-color: var(--ws-accent); }
 .wordsearch-game :is(dialog,.completion-card) :is(.button,.icon-button),
 .wordsearch-game .board-controls :is(.hint-button,.gem-balance),
-.wordsearch-game .game-header :is(.header-icon-button,.header-icon-button:hover:not(:disabled)),
-.wordsearch-game .home-customize {
+.wordsearch-game .game-header :is(.header-icon-button,.header-icon-button:hover:not(:disabled)) {
   color: var(--ws-ink); background: var(--ws-soft); border-color: var(--ws-line);
 }
 .wordsearch-game :is(.primary-button,.primary-button:hover:not(:disabled)),
@@ -139,10 +138,5 @@ body.account-screen { background: var(--ws-backdrop); background-color: var(--ws
   --ws-surface: #fffdf7; --ws-soft: #e5ecdf; --ws-ink: #23364a; --ws-quiet: #4b7051;
   --ws-line: #bac9b5; --ws-accent: #23364a; --ws-on-accent: #fffdf7; --ws-icon: #4b7051;
 }
-.settings-theme-select {
-  box-sizing: border-box; min-height: 44px; max-width: 62%; padding: 5px 8px;
-  border: 1px solid var(--ws-line); border-radius: var(--ws-radius);
-  background: var(--ws-soft); color: var(--ws-ink); font: inherit; font-weight: 700;
-}
-.settings-theme-select:focus-visible { outline: 3px solid var(--ws-focus); outline-offset: 2px; }
-:root[data-appearance="midnight-gold"] .settings-theme-select { color-scheme: dark; }
+.settings-link-trailing { display: flex; align-items: center; gap: 8px; color: var(--ws-quiet); font-size: 13px; text-align: right; }
+.settings-link-trailing > [aria-hidden="true"] { font-size: 20px; }

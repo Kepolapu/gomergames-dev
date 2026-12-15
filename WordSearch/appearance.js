@@ -4,11 +4,11 @@
   // Keep the stored "current" value compatible with earlier builds.
   const themes = new Map([['current', 'Original'], ['sea-glass', 'Sea Glass'], ['midnight-gold', 'Midnight Gold']]);
   const root = document.documentElement;
-  const open = document.getElementById('home-customize');
+  const open = document.getElementById('settings-customize');
   const dialog = document.getElementById('appearance-dialog');
   const form = document.getElementById('appearance-form');
   const preview = document.getElementById('appearance-preview');
-  const settings = document.getElementById('settings-theme');
+  const themeName = document.getElementById('settings-theme-name');
   let active = 'current';
   try {
     const saved = localStorage.getItem(key);
@@ -16,8 +16,7 @@
   } catch {}
   function paint() {
     root.dataset.appearance = active;
-    if (settings) settings.value = active;
-    if (open) open.textContent = active === 'current' ? 'Customize' : 'Customize: ' + themes.get(active);
+    if (themeName) themeName.textContent = themes.get(active);
   }
   function apply(theme) {
     if (!themes.has(theme)) return false;
@@ -27,7 +26,6 @@
     return true;
   }
   paint();
-  settings?.addEventListener('change', () => apply(settings.value));
   if (!open || !form || !dialog || !preview) return;
 
   function showPreview(theme) { preview.dataset.appearance = theme; }

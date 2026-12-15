@@ -74,7 +74,6 @@
       </div>
       <div class="home-play-area">
         <button id="home-play" class="button primary-button home-play" disabled>Play</button>
-        <button id="home-customize" type="button" class="button home-customize" aria-haspopup="dialog" aria-controls="appearance-dialog">Customize</button>
         <button id="home-difficulty" class="home-difficulty" type="button" aria-haspopup="dialog" aria-controls="library-dialog" title="Choose difficulty and puzzle" disabled>Easy difficulty</button>
         <p id="home-round" class="home-round"></p>
           <p id="offline-readiness" class="home-round" role="status" aria-live="polite" hidden></p>
@@ -269,13 +268,10 @@
           <button id="settings-zoom-in" class="button" type="button" aria-label="Increase letter size">+</button>
         </div>
       </div>
-      <label class="settings-row"><span class="settings-caption"><span aria-hidden="true">&#9672;</span> Theme</span>
-        <select id="settings-theme" class="settings-theme-select" aria-label="Theme">
-          <option value="current">Original</option>
-          <option value="sea-glass">Sea Glass</option>
-          <option value="midnight-gold">Midnight Gold</option>
-        </select>
-      </label>
+      <button id="settings-customize" type="button" class="settings-row settings-link" aria-haspopup="dialog" aria-controls="appearance-dialog">
+        <span class="settings-caption"><span aria-hidden="true">&#9672;</span> Customize</span>
+        <span class="settings-link-trailing"><span id="settings-theme-name">Original</span><span aria-hidden="true">&#8250;</span></span>
+      </button>
       <details class="settings-help">
         <summary class="settings-row"><span class="settings-caption"><span aria-hidden="true">?</span> How to play</span><span aria-hidden="true">&#8250;</span></summary>
         <p>Drag from the first letter to the last, in a straight line. Find all the listed words to finish the round. Guest progress is saved on this device.</p>

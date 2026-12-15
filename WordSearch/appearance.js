@@ -14,9 +14,10 @@
   } catch {}
   function apply(theme) {
     root.dataset.appearance = theme;
-    open.textContent = theme === 'current' ? 'Customize' : 'Customize: ' + themes.get(theme);
+    if (open) open.textContent = theme === 'current' ? 'Customize' : 'Customize: ' + themes.get(theme);
   }
   apply(active);
+  if (!open || !form || !dialog || !preview) return;
 
   function showPreview(theme) { preview.dataset.appearance = theme; }
   open.addEventListener('click', () => {

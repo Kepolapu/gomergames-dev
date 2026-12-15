@@ -11,7 +11,6 @@
   let latestAccount = { status: 'checking' }, accountSwitch = Promise.resolve();
   // Capture the previously displayed account before account checks clear a
   // deleted/signed-out identity. Only this one legacy save may seed migration.
-  const HOME_BACKGROUND = 'backgrounds/home-sky-portrait-v1.webp';
   const COLORS = ['#cdddba', '#f1d59b', '#c9dce8', '#e7c9b9', '#d8cbe3', '#c5dfd3'];
   const BOARD_THEMES = Object.freeze({
     'sea-glass': {
@@ -488,6 +487,7 @@
     $('board-zoom-max').textContent = 'Max ' + signedStep(maximumLetterStep);
     $('board-zoom-in').disabled = effectiveLetterStep >= maximumLetterStep;
     $('board-zoom-out').disabled = effectiveLetterStep <= MIN_LETTER_STEP;
+    if ($('settings-dialog').open) syncSettingsLetterSize();
   }
 
   function changeLetterSize(delta) {
@@ -500,6 +500,25 @@
   }
   $('board-zoom-out')?.addEventListener('click', () => changeLetterSize(-1));
   $('board-zoom-in')?.addEventListener('click', () => changeLetterSize(1));
+
+  function syncSettingsLetterSize() {
+    const inGame = screen === 'game' && puzzle;
+    const step = inGame ? effectiveLetterStep : requestedLetterStep;
+    const maximum = inGame ? maximumLetterStep : MAX_LETTER_STEP;
+    $('settings-zoom-level').textContent = signedStep(step);
+    $('settings-zoom-out').disabled = step <= MIN_LETTER_STEP;
+    $('settings-zoom-in').disabled = step >= maximum;
+  }
+  function changeSettingsLetterSize(delta) {
+    if (screen === 'game' && puzzle) changeLetterSize(delta);
+    else {
+      requestedLetterStep = Math.max(MIN_LETTER_STEP, Math.min(MAX_LETTER_STEP, requestedLetterStep + delta));
+      try { localStorage.setItem(LETTER_SIZE_KEY, String(requestedLetterStep)); } catch {}
+    }
+    syncSettingsLetterSize();
+  }
+  $('settings-zoom-out').addEventListener('click', () => changeSettingsLetterSize(-1));
+  $('settings-zoom-in').addEventListener('click', () => changeSettingsLetterSize(1));
 
   function scheduleFit() {
     if (fitFrame) return;
@@ -928,16 +947,6 @@
     $('gem-balance').setAttribute('aria-label', `Gems: ${label}`);
     $('gem-balance').title = `Gems: ${label}`;
   }
-  function renderRoundBackground() {
-    const background = $('round-background');
-    if (background.getAttribute('src') !== HOME_BACKGROUND) {
-      background.hidden = true;
-      background.setAttribute('src', HOME_BACKGROUND);
-    }
-    // Use the home artwork throughout the game. A missing image
-    // leaves the solid page backdrop in place.
-    background.hidden = !background.complete || background.naturalWidth === 0;
-  }
   function showScreen(next) {
     if (next !== 'game') clearWordTransitions();
     screen = next;
@@ -951,7 +960,6 @@
     if (next === 'home') {
       renderHome(); document.title = 'Word Search · Gomer Games';
     }
-    renderRoundBackground();
     scheduleFit();
   }
   async function goHome() {
@@ -1350,6 +1358,7 @@
     applyProgress();
     if (result.isNew) {
       hint = null; clearTimeout(hintTimer);
+      window.WordSearchAudio?.found(isBonus);
       startWordTransition(transition);
       if (result.completedNow || (isBonus && found.size === puzzle.words.length && foundBonus.size === puzzle.bonusWords.length)) {
         completionOpen = true; unlockedCategory = result.unlocked;
@@ -1572,8 +1581,6 @@
     announce(`${entry.word}: row ${entry.start.row + 1}, column ${entry.start.col + 1}.`);
     hintTimer = setTimeout(() => { hint = null; if (puzzle) renderHighlights(); }, 5000);
   });
-  $('round-background').addEventListener('load', renderRoundBackground);
-  $('round-background').addEventListener('error', renderRoundBackground);
   // Open the list at the round being played, or else the next round to play.
   function revealRound() {
     const list = $('library-list'), next = Journey.continueId(saved, catalog, selectionDifficulty, puzzle?.difficulty === selectionDifficulty ? puzzle.id : '');
@@ -1659,8 +1666,12 @@
   $('library-button').addEventListener('click', () => {
     cancelSelection();
     renderFindStats();
+    syncSettingsLetterSize();
     if (!$('settings-dialog').open) $('settings-dialog').showModal();
     placeBanners();
+  });
+  $('settings-dialog').addEventListener('close', () => {
+    if (!document.querySelector('dialog[open]')) $('library-button').focus();
   });
   $('home-difficulty').addEventListener('click', openLibrary);
   function stopForLocalReset() {
@@ -1964,7 +1975,6 @@
     progressionConfigured: !!catalog?.configured, accountStatus, saveMode,
     accountUid, cloudStatus, cloudReady, saveScope: 'device' }) });
   scheduleFit();
-  renderRoundBackground();
   try {
     const reset = window.WordSearchStore?.resetStatus ?? JSON.parse(localStorage.getItem(window.WordSearchStore?.resetKey || 'wordSearch.localReset.v5') || 'null');
     if (reset && ['clearing', 'failed'].includes(reset.phase)) handleLocalReset({ ...reset, external: true, recovery: true });

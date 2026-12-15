@@ -11,14 +11,15 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="presentation.css">
   <script defer src="engine.js"></script>
   <script defer src="journey.js"></script>
   <script defer src="journey-store.js"></script>
   <script defer src="cloud-config.js"></script>
   <script defer src="cloud-sync.js"></script>
-  <script defer src="category-backgrounds.js"></script>
   <script defer src="progression-config.js"></script>
   <script defer src="celebrations.js"></script>
+  <script defer src="settings-audio.js"></script>
   <script defer src="game.js"></script>
   <script defer src="appearance.js"></script>
   <script type="module" src="account-session.mjs"></script>
@@ -26,8 +27,7 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8376826557000175"
      crossorigin="anonymous"></script>
 </head>
-<body class="is-home">
-  <img id="round-background" class="round-background" alt="" aria-hidden="true" draggable="false" hidden>
+<body class="is-home wordsearch-game">
   <div id="game-viewport" class="game-viewport">
   <main class="app">
     <header class="game-header">
@@ -267,16 +267,36 @@
     </div>
   </dialog>
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
-    <div class="dialog-heading">
+    <div class="dialog-heading settings-heading">
       <h2 id="settings-title">Settings</h2>
+      <button class="icon-button close-dialog settings-close" type="button" aria-label="Close settings">&#215;</button>
+    </div>
+    <div class="settings-rows">
+      <div class="settings-row"><span class="settings-caption"><span aria-hidden="true">&#9834;</span> Sound</span><button id="settings-sound" class="settings-switch" type="button" role="switch" aria-label="Sound effects" aria-checked="true"><span aria-hidden="true">On</span></button></div>
+      <div class="settings-row"><span class="settings-caption"><span aria-hidden="true">&#9835;</span> Music</span><button id="settings-music" class="settings-switch" type="button" role="switch" aria-label="Music" aria-checked="false"><span aria-hidden="true">Off</span></button></div>
+      <div class="settings-row"><span class="settings-caption"><span aria-hidden="true">Aa</span> Letter size</span>
+        <div class="settings-stepper" role="group" aria-label="Letter size">
+          <button id="settings-zoom-out" class="button" type="button" aria-label="Decrease letter size">&#8722;</button>
+          <output id="settings-zoom-level" aria-live="polite">0</output>
+          <button id="settings-zoom-in" class="button" type="button" aria-label="Increase letter size">+</button>
+        </div>
+      </div>
+      <details class="settings-help">
+        <summary class="settings-row"><span class="settings-caption"><span aria-hidden="true">?</span> How to play</span><span aria-hidden="true">&#8250;</span></summary>
+        <p>Drag from the first letter to the last, in a straight line. Find all the listed words to finish the round. Guest progress is saved on this device.</p>
+      </details>
+      <a class="settings-row settings-link" href="account.html"><span class="settings-caption"><span aria-hidden="true">&#9679;</span> Account</span><span aria-hidden="true">&#8250;</span></a>
+      <button id="settings-cloud-save" class="button cloud-settings-button settings-link settings-row" type="button" aria-haspopup="dialog" aria-controls="cloud-dialog" hidden>Cloud save <span aria-hidden="true">&#8250;</span></button>
+    </div>
+    <details class="settings-extra">
+      <summary>Progress and device data</summary>
       <dl class="settings-find-stats" aria-label="Word Search statistics">
         <div><dt>Total words found</dt><dd id="total-words-found">0</dd></div>
         <div><dt>Bonus words found</dt><dd id="bonus-words-found">0</dd></div>
       </dl>
-      <button class="icon-button close-dialog" aria-label="Close">×</button>
-    </div>
-    <button id="settings-cloud-save" class="button cloud-settings-button" type="button" aria-haspopup="dialog" aria-controls="cloud-dialog" hidden>Cloud save</button>
-    <button id="delete-local-data" class="button delete-local-button" type="button" aria-haspopup="dialog" aria-controls="delete-local-dialog">Delete all local data</button>
+      <button id="delete-local-data" class="button delete-local-button" type="button" aria-haspopup="dialog" aria-controls="delete-local-dialog">Delete all local data</button>
+    </details>
+    <button class="button primary-button close-dialog settings-done" type="button">Done</button>
   </dialog>
   <dialog id="delete-local-dialog" class="delete-local-dialog" aria-labelledby="delete-local-title" aria-describedby="delete-local-description delete-local-cloud">
     <div class="dialog-heading">

@@ -1,22 +1,16 @@
 'use strict';
 if (!['https://dev.gomergames.com','http://127.0.0.1:8875'].includes(self.location.origin) || new URL(self.registration.scope).pathname !== '/WordSearch/') throw new Error('Dev Word Search worker target required.');
 
-importScripts('category-backgrounds.js');
 
 const APP_SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `wordsearch-dev-${encodeURIComponent(APP_SCOPE.pathname)}-`;
-const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b-offline-readiness-1-find-stats-1-banner-preview-1-adsense-loader-1-offline-recovery-2-letter-size-1-no-retired-banner-1-appearance-3-board`;
+const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b-offline-readiness-1-find-stats-1-banner-preview-1-adsense-loader-1-offline-recovery-2-letter-size-1-no-retired-banner-1-appearance-4-settings`;
 // Keep a frozen copy of the installed game apart from network-first runtime
 // updates. A newer file fetched by another tab must not change an offline page.
 const INSTALLED_CACHE_NAME = `${CACHE_NAME}-installed`;
 const INDEX_URL = new URL('index.html', APP_SCOPE).href;
 const MANIFEST_URL = new URL('seeds/manifest.json', APP_SCOPE).href;
 const BUNDLE_METADATA_URL = new URL('.wordsearch-bundle.json', APP_SCOPE).href;
-const BACKGROUND_PATH = /^backgrounds\/[A-Za-z0-9_-]+\.(?:svg|webp|png|jpg|jpeg)$/;
-const BACKGROUND_FILES = Object.freeze([
-  'backgrounds/home-sky-portrait-v1.webp',
-  ...Object.values(globalThis.WordSearchCategoryBackgrounds || {}),
-]);
 const STATIC_FILES = [
   'account.html', 'dev-account.css', 'dev-account.mjs', 'dev-bootstrap.mjs',
   'dev-target.mjs', 'dev-firebase.mjs', 'dev-account-core.mjs', 'dev-public-config.json', 'dev-stage.mjs',
@@ -26,6 +20,8 @@ const STATIC_FILES = [
   'styles.css',
   'game.js',
   'appearance.js',
+  'presentation.css',
+  'settings-audio.js',
   'account-session.mjs',
   'avatars.mjs',
   'engine.js',
@@ -33,7 +29,6 @@ const STATIC_FILES = [
   'journey-store.js',
   'cloud-config.js',
   'cloud-sync.js',
-  'category-backgrounds.js',
   'progression-config.js',
   'celebrations.js',
   'icon.svg',
@@ -125,17 +120,6 @@ self.addEventListener('install', (event) => {
       throw new Error(`The replacement offline library is incomplete: ${missingSeeds.length} missing seed(s).`);
     }
 
-    // Scenery is optional presentation: cache the home and category artwork when
-    // available, without preventing a core game update after a transient image
-    // failure. Gameplay falls back to the solid page background.
-    await Promise.all(BACKGROUND_FILES.map(async (file) => {
-      const url = new URL(file, APP_SCOPE).href;
-      try {
-        const image = await revalidate(url, previous);
-        if (canCache(image)) await cache.put(url, image);
-      } catch { /* Optional artwork can be fetched by cache-first later. */ }
-    }));
-
     // A previous failed install may have left a partial cache. Only retain the
     // successfully installed shell and the seeds in this release's manifest.
     const ledger = { version: 1, cacheName: CACHE_NAME, files: {} };
@@ -148,7 +132,6 @@ self.addEventListener('install', (event) => {
     const installedURLs = new Set([
       ...STATIC_FILES.map((file) => new URL(file, APP_SCOPE).href),
       ...seedURLs,
-      ...BACKGROUND_FILES.map((file) => new URL(file, APP_SCOPE).href),
       BUNDLE_METADATA_URL,
     ]);
     await Promise.all((await cache.keys())
@@ -451,8 +434,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === new URL('icon.svg', APP_SCOPE).pathname ||
     url.pathname === new URL('assets/bonus-gift-v1-320.png', APP_SCOPE).pathname ||
     url.pathname === new URL('assets/gem-128.png', APP_SCOPE).pathname ||
-    url.pathname === new URL('assets/lock-gold-v1.png', APP_SCOPE).pathname ||
-    (!url.search && BACKGROUND_PATH.test(scopedPath))) {
+    url.pathname === new URL('assets/lock-gold-v1.png', APP_SCOPE).pathname) {
     event.respondWith(cacheFirst(request));
     return;
   }

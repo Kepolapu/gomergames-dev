@@ -1,0 +1,111 @@
+/* Shared visual tokens: new game controls should build on these surfaces. */
+:root {
+  --ws-surface: #fffdf4;
+  --ws-soft: #e2f2e8;
+  --ws-ink: #20453c;
+  --ws-quiet: #375b51;
+  --ws-line: #b7d2c5;
+  --ws-accent: #176252;
+  --ws-on-accent: #fffdf4;
+  --ws-focus: #99651f;
+  --ws-radius: 14px;
+  --ws-sheet-radius: 24px;
+  --ws-shadow: 0 14px 45px #152f2d3d;
+}
+:root[data-appearance="sea-glass"] {
+  --ws-surface: #f0faf5; --ws-soft: #d4eee5; --ws-ink: #123a3b; --ws-quiet: #345f59;
+  --ws-line: #a1c9bb; --ws-accent: #12655c; --ws-on-accent: #fffefa;
+}
+:root[data-appearance="midnight-gold"] {
+  --ws-surface: #302641; --ws-soft: #473653; --ws-ink: #fff0d2; --ws-quiet: #f1d6ad;
+  --ws-line: #836b86; --ws-accent: #ebc67c; --ws-on-accent: #281d35; --ws-focus: #ffe29d;
+}
+.wordsearch-game :is(dialog,.library-top,.completion-card),
+.account-screen main {
+  color: var(--ws-ink); background: var(--ws-surface); border-color: var(--ws-line);
+}
+.wordsearch-game :is(dialog,.completion-card), .account-screen main { border-radius: var(--ws-sheet-radius); box-shadow: var(--ws-shadow); }
+.wordsearch-game .word-panel { border-radius: var(--ws-radius); }
+.wordsearch-game dialog::backdrop { background: #122a31a6; }
+.wordsearch-game :is(.button,.icon-button,.difficulty-tabs button,.avatar-square),
+.account-screen :is(button,input) { border-radius: var(--ws-radius); accent-color: var(--ws-accent); }
+.wordsearch-game :is(dialog,.completion-card) :is(.button,.icon-button),
+.wordsearch-game .board-controls :is(.letter-size-button,.hint-button,.gem-balance),
+.wordsearch-game .game-header :is(.header-icon-button,.header-icon-button:hover:not(:disabled)),
+.wordsearch-game .home-customize {
+  color: var(--ws-ink); background: var(--ws-soft); border-color: var(--ws-line);
+}
+.wordsearch-game :is(.primary-button,.primary-button:hover:not(:disabled)),
+.wordsearch-game :is(dialog,.completion-card) :is(.primary-button,.primary-button:hover:not(:disabled)),
+.wordsearch-game .difficulty-tabs button[aria-selected="true"],
+.account-screen button {
+  color: var(--ws-on-accent); background: var(--ws-accent); border-color: var(--ws-accent);
+}
+.wordsearch-game :is(.difficulty-tabs,.library-top,.selection-summary,.bonus-meter,.selection-text,.cloud-status) { border-color: var(--ws-line); }
+.wordsearch-game .difficulty-tabs { color: var(--ws-ink); background: var(--ws-soft); }
+.wordsearch-game .difficulty-tabs button:not([aria-selected="true"]) { color: var(--ws-ink); }
+.wordsearch-game .difficulty-tabs button:hover:not([aria-selected="true"]) { background: var(--ws-surface); }
+.wordsearch-game :is(.cloud-save-card,.delete-local-button,.danger-button) { border-width: 2px; }
+.wordsearch-game :is(dialog,.completion-card) :is(.delete-local-button,.danger-button) { background: #fff0eb; color: #862d23; border-color: #ad4b3d; }
+.wordsearch-game .board-controls .letter-size-readout { color: var(--ws-ink); background: var(--ws-surface); border-radius: 8px; }
+.wordsearch-game :is(.button,.icon-button,.avatar-square,.settings-row,.settings-switch):focus-visible,
+.account-screen :focus-visible { outline: 3px solid var(--ws-focus); outline-offset: 3px; }
+.wordsearch-game .settings-dialog {
+  box-sizing: border-box; width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+  padding: 18px; overflow: auto; overscroll-behavior: contain;
+}
+.settings-heading { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; margin: 0 0 10px; }
+.settings-heading h2 { grid-column: 2; text-align: center; font-size: clamp(24px,7vw,32px); font-weight: 800; }
+.settings-heading .settings-close { min-width: 44px; min-height: 44px; padding: 0; font-size: 27px; }
+.settings-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  min-height: 56px; padding: 5px 2px; border: 0; border-bottom: 1px solid var(--ws-line); color: var(--ws-ink);
+}
+.settings-caption { display: flex; gap: 8px; align-items: center; font-weight: 750; }
+.settings-caption > span { flex: 0 0 26px; color: var(--ws-quiet); font-size: 18px; text-align: center; }
+.settings-switch {
+  display: inline-flex; flex: none; align-items: center; justify-content: space-between; gap: 5px;
+  min-width: 79px; min-height: 44px; padding: 4px 7px; border-radius: 999px;
+  border: 1px solid var(--ws-line); background: var(--ws-soft); color: var(--ws-ink); font-size: 13px; font-weight: 750;
+}
+.settings-switch::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; background: var(--ws-surface); }
+.settings-switch[aria-checked="true"] { background: var(--ws-accent); color: var(--ws-on-accent); }
+.settings-stepper { display: flex; align-items: center; gap: 4px; }
+.settings-stepper .button { width: 44px; min-height: 44px; padding: 0; font-size: 22px; }
+.settings-stepper output { min-width: 23px; text-align: center; font-weight: 750; font-variant-numeric: tabular-nums; }
+.settings-link { width: 100%; text-align: left; background: transparent; text-decoration: none; font: inherit; font-weight: 750; cursor: pointer; }
+.settings-help summary { cursor: pointer; list-style: none; }
+.settings-help p { color: var(--ws-quiet); padding: 10px 4px; line-height: 1.5; }
+.settings-extra { margin-top: 8px; color: var(--ws-quiet); font-size: 13px; }
+.settings-extra summary { padding: 9px 2px; cursor: pointer; }
+.settings-extra .settings-find-stats { margin: 8px 0; }
+.settings-done { width: 100%; min-height: 48px; margin-top: 12px; font-weight: 800; }
+@media (max-width: 350px) {
+  .settings-caption { gap: 4px; }
+  .settings-caption > span { flex-basis: 20px; font-size: 16px; }
+  .wordsearch-game .settings-dialog { padding: 12px; }
+}
+.account-screen { background: var(--ws-soft); color: var(--ws-ink); }
+.account-screen main { box-sizing: border-box; width: min(34rem, calc(100% - 24px)); margin: 20px auto; border: 1px solid var(--ws-line); }
+.account-screen input { background: var(--ws-surface); color: var(--ws-ink); border-color: var(--ws-line); }
+.account-screen :is(a,.label) { color: var(--ws-quiet); }
+
+/* Subviews use the same palette while preserving semantic warning colors. */
+.wordsearch-game :is(.library-card,.library-card.locked,.category-purchase,.category-purchase:hover:not(:disabled)) { color: var(--ws-ink); border-radius: var(--ws-radius); }
+.wordsearch-game :is(.library-card.current,.library-card:hover:not(:disabled),.category-purchase,.round-marker,.library-card.locked .round-marker) {
+  background: var(--ws-soft); border-color: var(--ws-line);
+}
+.wordsearch-game .library-card::after { background: var(--ws-line); }
+.wordsearch-game :is(.bonus-meter-label,#bonus-points,.chest-status,.bonus-found-label,.bonus-empty,.locked-categories-heading,.selection-empty,#category-unlock-message,.gem-reward) { color: var(--ws-quiet); }
+.wordsearch-game :is(.bonus-progress,.completion-emblem,.bonus-found-list li,.chest-button:not(:disabled):hover) { background: var(--ws-soft); color: var(--ws-ink); }
+.wordsearch-game :is(#bonus-progress-fill,.card-completed) { background: var(--ws-accent); color: var(--ws-on-accent); }
+:root[data-appearance="midnight-gold"] .wordsearch-game .completion { background: #271b3873; }
+:root[data-appearance="midnight-gold"] .wordsearch-game :is(.cloud-status,.selection-text) { background: var(--ws-surface); color: var(--ws-ink); }
+:root[data-appearance="midnight-gold"] .wordsearch-game #delete-local-message { color: #ffd1c6; }
+.wordsearch-game .settings-row.cloud-settings-button { margin: 0; border-radius: 0; justify-content: space-between; }
+/* Original theme backgrounds, drawn in CSS without scenic image requests. */
+:root { --ws-backdrop: radial-gradient(ellipse at 48% -8%, #fff8d9 0%, transparent 54%), repeating-linear-gradient(135deg, #ffffff22 0 2px, transparent 2px 15px), linear-gradient(155deg, #e3edce, #9cbea9); --ws-backdrop-base: #bdd3bb; }
+:root[data-appearance="sea-glass"] { --ws-backdrop: radial-gradient(ellipse at 18% 5%, #e5fff0 0%, transparent 56%), repeating-radial-gradient(ellipse at 110% 105%, transparent 0 25px, #f1fff330 26px 28px, transparent 29px 42px), linear-gradient(145deg, #bdeedc, #68a9a0); --ws-backdrop-base: #a1d9c9; }
+:root[data-appearance="midnight-gold"] { --ws-backdrop: radial-gradient(circle at 20px 18px, #d9ac6e44 1px, transparent 2px) 0 0 / 51px 53px, radial-gradient(circle at 9px 37px, #efcf9650 1px, transparent 2px) 0 0 / 77px 67px, radial-gradient(ellipse at 70% 12%, #584260, transparent 69%), linear-gradient(160deg, #302442, #191628); --ws-backdrop-base: #272036; }
+:root[data-appearance] body.wordsearch-game::before, body.wordsearch-game::before { background: var(--ws-backdrop); background-color: var(--ws-backdrop-base); }
+body.account-screen { background: var(--ws-backdrop); background-color: var(--ws-backdrop-base); min-height: 100dvh; }

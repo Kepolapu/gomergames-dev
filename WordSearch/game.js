@@ -454,7 +454,6 @@
   }
 
   function updateLetterSize(fitScale) {
-    if (!$('board-zoom-level') || !$('board-zoom-max') || !$('board-zoom-in') || !$('board-zoom-out')) return;
     const board = $('board'), first = $('letters').querySelector('.cell');
     if (!first) return;
     board.classList.remove('letter-size-adjusted');
@@ -482,11 +481,6 @@
       board.style.setProperty('--adjusted-letter-size', base * (1 + effectiveLetterStep / 10) + 'px');
       board.classList.add('letter-size-adjusted');
     } else board.style.removeProperty('--adjusted-letter-size');
-    $('board-zoom-level').textContent = signedStep(effectiveLetterStep);
-    $('board-zoom-level').setAttribute('aria-label', 'Letter size level ' + signedStep(effectiveLetterStep));
-    $('board-zoom-max').textContent = 'Max ' + signedStep(maximumLetterStep);
-    $('board-zoom-in').disabled = effectiveLetterStep >= maximumLetterStep;
-    $('board-zoom-out').disabled = effectiveLetterStep <= MIN_LETTER_STEP;
     if ($('settings-dialog').open) syncSettingsLetterSize();
   }
 
@@ -498,14 +492,13 @@
     fitGameToViewport();
     announce('Letter size level ' + signedStep(effectiveLetterStep) + '. Maximum ' + signedStep(maximumLetterStep) + '.');
   }
-  $('board-zoom-out')?.addEventListener('click', () => changeLetterSize(-1));
-  $('board-zoom-in')?.addEventListener('click', () => changeLetterSize(1));
 
   function syncSettingsLetterSize() {
     const inGame = screen === 'game' && puzzle;
     const step = inGame ? effectiveLetterStep : requestedLetterStep;
     const maximum = inGame ? maximumLetterStep : MAX_LETTER_STEP;
     $('settings-zoom-level').textContent = signedStep(step);
+    $('settings-zoom-max').textContent = 'Max ' + signedStep(maximum);
     $('settings-zoom-out').disabled = step <= MIN_LETTER_STEP;
     $('settings-zoom-in').disabled = step >= maximum;
   }
@@ -567,7 +560,7 @@
     app.style.setProperty('--fit-scale', scale);
     app.style.setProperty('--control-unscale', 1 / scale);
     app.style.left = `${left + availableWidth / 2}px`; app.style.top = `${top}px`;
-    if (screen === 'game' && puzzle && $('board-zoom-level')) {
+    if (screen === 'game' && puzzle) {
       // Keep the row's original left edge unless a larger gem balance would
       // push its rightmost control off screen. Only the amount may ellipsize.
       const controls = document.querySelector('.board-controls');

@@ -30,7 +30,7 @@
 .wordsearch-game :is(.button,.icon-button,.difficulty-tabs button,.avatar-square),
 .account-screen :is(button,input) { border-radius: var(--ws-radius); accent-color: var(--ws-accent); }
 .wordsearch-game :is(dialog,.completion-card) :is(.button,.icon-button),
-.wordsearch-game .board-controls :is(.letter-size-button,.hint-button,.gem-balance),
+.wordsearch-game .board-controls :is(.hint-button,.gem-balance),
 .wordsearch-game .game-header :is(.header-icon-button,.header-icon-button:hover:not(:disabled)),
 .wordsearch-game .home-customize {
   color: var(--ws-ink); background: var(--ws-soft); border-color: var(--ws-line);
@@ -47,7 +47,6 @@
 .wordsearch-game .difficulty-tabs button:hover:not([aria-selected="true"]) { background: var(--ws-surface); }
 .wordsearch-game :is(.cloud-save-card,.delete-local-button,.danger-button) { border-width: 2px; }
 .wordsearch-game :is(dialog,.completion-card) :is(.delete-local-button,.danger-button) { background: #fff0eb; color: #862d23; border-color: #ad4b3d; }
-.wordsearch-game .board-controls .letter-size-readout { color: var(--ws-ink); background: var(--ws-surface); border-radius: 8px; }
 .wordsearch-game :is(.button,.icon-button,.avatar-square,.settings-row,.settings-switch):focus-visible,
 .account-screen :focus-visible { outline: 3px solid var(--ws-focus); outline-offset: 3px; }
 .wordsearch-game .settings-dialog {
@@ -133,3 +132,4 @@ body.account-screen { background: var(--ws-backdrop); background-color: var(--ws
 .wordsearch-game .word-panel .bonus-button:focus-visible { outline-color: var(--ws-focus); }
 .wordsearch-game .puzzle-banner-mock { background: var(--ws-surface); color: var(--ws-quiet); border-color: var(--ws-line); }
 .wordsearch-game .word-list li.is-hinted .word-label { background: var(--ws-soft); color: var(--ws-ink); box-shadow: 0 0 0 2px var(--ws-icon); }
+.settings-size-value { display: grid; place-items: center; min-width: 44px; line-height: 1.2; } .settings-size-value small { font-size: 10px; color: var(--ws-quiet); white-space: nowrap; }

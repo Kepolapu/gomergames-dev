@@ -130,18 +130,6 @@
             <span class="gem-times" aria-hidden="true">×</span>
             <span id="gem-count">0</span>
           </div>
-          <div class="letter-size-tools" role="group" aria-label="Letter size">
-            <button id="board-zoom-out" type="button" class="button letter-size-button" aria-label="Decrease letter size" title="Decrease letter size">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/></svg>
-            </button>
-            <div class="letter-size-readout">
-              <strong id="board-zoom-level" aria-label="Letter size level 0">0</strong>
-              <small id="board-zoom-max">Max +5</small>
-            </div>
-            <button id="board-zoom-in" type="button" class="button letter-size-button" aria-label="Increase letter size" title="Increase letter size">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg>
-            </button>
-          </div>
         </div>
         <div id="puzzle-banner-mock" class="puzzle-banner-mock">
           <span>Banner preview &middot; no live ad</span>
@@ -275,9 +263,9 @@
       <div class="settings-row"><span class="settings-caption"><span aria-hidden="true">&#9834;</span> Sound</span><button id="settings-sound" class="settings-switch" type="button" role="switch" aria-label="Sound effects" aria-checked="true"><span aria-hidden="true">On</span></button></div>
       <div class="settings-row"><span class="settings-caption"><span aria-hidden="true">&#9835;</span> Music</span><button id="settings-music" class="settings-switch" type="button" role="switch" aria-label="Music" aria-checked="false"><span aria-hidden="true">Off</span></button></div>
       <div class="settings-row"><span class="settings-caption"><span aria-hidden="true">Aa</span> Letter size</span>
-        <div class="settings-stepper" role="group" aria-label="Letter size">
+        <div class="settings-stepper" role="group" aria-label="Letter size" aria-describedby="settings-zoom-max">
           <button id="settings-zoom-out" class="button" type="button" aria-label="Decrease letter size">&#8722;</button>
-          <output id="settings-zoom-level" aria-live="polite">0</output>
+          <div class="settings-size-value"><output id="settings-zoom-level" aria-live="polite">0</output><small id="settings-zoom-max">Max +5</small></div>
           <button id="settings-zoom-in" class="button" type="button" aria-label="Increase letter size">+</button>
         </div>
       </div>

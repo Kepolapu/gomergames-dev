@@ -13,6 +13,25 @@
   // deleted/signed-out identity. Only this one legacy save may seed migration.
   const HOME_BACKGROUND = 'backgrounds/home-sky-portrait-v1.webp';
   const COLORS = ['#cdddba', '#f1d59b', '#c9dce8', '#e7c9b9', '#d8cbe3', '#c5dfd3'];
+  const BOARD_THEMES = Object.freeze({
+    'sea-glass': {
+      found: ['#89d7c0', '#83bedc', '#e4b7cc', '#b5d9a5', '#b7b9e3', '#ecc794'],
+      selection: ['#215f61', '#9ce4d9'],
+      bonus: ['#a26829', '#f7dba0'],
+      miss: '#d98f86'
+    },
+    'midnight-gold': {
+      found: ['#725122', '#5b3e71', '#235563', '#5a4b38', '#783d55', '#365879'],
+      selection: ['#e9be6f', '#654416'],
+      bonus: ['#896027', '#67441f'],
+      miss: '#713749'
+    }
+  });
+  const boardTheme = () => BOARD_THEMES[document.documentElement.dataset.appearance];
+  const foundColor = index => {
+    const colors = boardTheme()?.found || COLORS;
+    return colors[index % colors.length];
+  };
   const WORD_TRANSITION_MS = 1040, WORD_BURST_MS = 180;
   const wordTransitions = new Map();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1106,8 +1125,8 @@
   // The selection keeps its light yellow behind the letters, inside a dark
   // outline that stands out 4.5:1 against the board.
   function selectionLine(cells) {
-    line(cells, '#9c6b16', { width: 80, opacity: 1 });
-    line(cells, '#eeca7e', { width: 70, opacity: 1 });
+    line(cells, boardTheme()?.selection[0] || '#9c6b16', { width: 80, opacity: 1 });
+    line(cells, boardTheme()?.selection[1] || '#eeca7e', { width: 70, opacity: 1 });
   }
   // These records outlive SVG redraws and keep the selected line visible while
   // saving. Only a committed discovery can start its glow and confetti.
@@ -1145,7 +1164,7 @@
     const { cells, color, isBonus } = transition;
     const glow = line(cells, color, { width: 90, opacity: 0 });
     const parent = isBonus ? bonusHighlight(transition) : $('highlights');
-    const ring = line(cells, isBonus ? '#c99a2c' : color, { width: isBonus ? 76 : 70, opacity: isBonus ? .9 : 0, parent });
+    const ring = line(cells, isBonus ? (boardTheme()?.bonus[0] || '#c99a2c') : color, { width: isBonus ? 76 : 70, opacity: isBonus ? .9 : 0, parent });
     const fill = line(cells, color, { width: isBonus ? 66 : 70, opacity: isBonus ? .92 : .72, parent });
     for (const [node, part] of [[glow, 'glow'], [ring, 'ring'], [fill, 'fill']]) {
       node.classList.add(`word-${part}`);
@@ -1185,7 +1204,7 @@
       if (!found.has(entry.word)) return;
       const transition = wordTransitions.get(entry.word);
       if (transition) wordTransitionLine(transition);
-      else line(entry.cells, COLORS[i % COLORS.length]);
+      else line(entry.cells, foundColor(i));
       entry.cells.forEach(cell => foundCells.add(`${cell.row},${cell.col}`));
     });
     // Translucent gold keeps bonus words distinct while crossing colors show through.
@@ -1195,15 +1214,15 @@
       if (transition) wordTransitionLine(transition);
       else {
         const parent = bonusHighlight();
-        line(entry.cells, '#c99a2c', { width: 76, opacity: .9, parent });
-        line(entry.cells, '#f7e4a3', { width: 66, opacity: .92, parent });
+        line(entry.cells, boardTheme()?.bonus[0] || '#c99a2c', { width: 76, opacity: .9, parent });
+        line(entry.cells, boardTheme()?.bonus[1] || '#f7e4a3', { width: 66, opacity: .92, parent });
       }
       entry.cells.forEach(cell => foundCells.add(`${cell.row},${cell.col}`));
     }
     // A line that isn't a word shows briefly, then fades.
     if (miss.length) {
       // Redraws continue the fade from where it was instead of restarting it.
-      const node = line(miss, '#d98f86', { opacity: .7 });
+      const node = line(miss, boardTheme()?.miss || '#d98f86', { opacity: .7 });
       node.classList.add('miss-line'); node.style.animationDelay = `${missStarted - performance.now()}ms`;
     }
     for (const transition of wordTransitions.values()) {
@@ -1299,7 +1318,7 @@
     if (wordTransitions.has(word)) { cancelSelection(); return; }
     const transition = word && !found.has(word) && !foundBonus.has(word) ? {
       word, cells: attempted, isBonus, started: null,
-      color: isBonus ? '#f7e4a3' : COLORS[selectedPuzzle.words.findIndex(entry => entry.word === word) % COLORS.length]
+      color: isBonus ? (boardTheme()?.bonus[1] || '#f7e4a3') : foundColor(selectedPuzzle.words.findIndex(entry => entry.word === word))
     } : null;
     if (transition) wordTransitions.set(word, transition);
     cancelSelection();

@@ -392,26 +392,26 @@ dialog .save-notice:not(:empty) { margin: -8px 0 16px; }
 /* Preserve the selected yellow, bloom at the confetti burst, then settle into
    the saved word's own color. Negative delays survive highlight redraws. */
 @keyframes word-fill {
-  0%, 18% { stroke: #eeca7e; stroke-width: 70; opacity: 1; }
-  34% { stroke: #f8dfa1; stroke-width: 73; opacity: 1; }
+  0%, 18% { stroke: var(--mark-selected-fill, #eeca7e); stroke-width: 70; opacity: 1; }
+  34% { stroke: var(--mark-bloom-fill, #f8dfa1); stroke-width: 73; opacity: 1; }
   86%, 100% { stroke: var(--rest-stroke); stroke-width: var(--rest-width); opacity: var(--rest-opacity); }
 }
 @keyframes word-ring {
-  0%, 12% { stroke: #9c6b16; stroke-width: 80; opacity: 1; }
-  34% { stroke: #dbac4e; stroke-width: 84; opacity: .65; }
+  0%, 12% { stroke: var(--mark-selected-ring, #9c6b16); stroke-width: 80; opacity: 1; }
+  34% { stroke: var(--mark-bloom-ring, #dbac4e); stroke-width: 84; opacity: .65; }
   86%, 100% { stroke: var(--rest-stroke); stroke-width: var(--rest-width); opacity: var(--rest-opacity); }
 }
 @keyframes word-glow {
-  0% { stroke: #eeca7e; stroke-width: 80; opacity: 0; }
-  18% { stroke: #eeca7e; stroke-width: 98; opacity: .72; }
+  0% { stroke: var(--mark-selected-fill, #eeca7e); stroke-width: 80; opacity: 0; }
+  18% { stroke: var(--mark-selected-fill, #eeca7e); stroke-width: 98; opacity: .72; }
   45% { stroke: var(--found-color); stroke-width: 100; opacity: .48; }
   100% { stroke: var(--found-color); stroke-width: 82; opacity: 0; }
 }
 @keyframes bonus-settle { 0%, 34% { opacity: 1; } 86%, 100% { opacity: .72; } }
 @keyframes word-label-confirm {
   0% { color: var(--ink); transform: scale(1); }
-  18%, 34% { color: #9c6b16; transform: scale(1.07); }
-  86%, 100% { color: #6a7860; transform: scale(1); }
+  18%, 34% { color: var(--list-find-flash, #9c6b16); transform: scale(1.07); }
+  86%, 100% { color: var(--list-found-ink, #6a7860); transform: scale(1); }
 }
 @keyframes word-strike { 0%, 34% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
 @keyframes selection-confirm {
@@ -492,3 +492,29 @@ dialog .save-notice:not(:empty) { margin: -8px 0 16px; }
   color: #fff7df; text-shadow: 0 1px 3px #211932;
 }
 :root[data-appearance="midnight-gold"] .home-identity h1 span { color: #ffdc86; }
+
+/* Share board and preview colors; puzzle geometry stays the same. */
+[data-appearance="sea-glass"] {
+  --board-paper: #e1f6ef; --board-ink: #143b40;
+  --list-found-ink: #3c6557; --list-find-flash: #245d60;
+  --mark-selected-fill: #9ce4d9; --mark-selected-ring: #215f61;
+  --mark-bloom-fill: #c0f2e8; --mark-bloom-ring: #367d79;
+  --board-focus: #215f61;
+  --preview-found-a: #89d7c0; --preview-found-b: #83bedc;
+}
+[data-appearance="midnight-gold"] {
+  --board-paper: #231e35; --board-ink: #fff3d1;
+  --list-found-ink: #674626; --list-find-flash: #764b1a;
+  --mark-selected-fill: #654416; --mark-selected-ring: #e9be6f;
+  --mark-bloom-fill: #825a25; --mark-bloom-ring: #d6a65c;
+  --board-focus: #ffdc86;
+  --preview-found-a: #725122; --preview-found-b: #5b3e71;
+}
+:root[data-appearance]:not([data-appearance="current"]) .board {
+  --paper: var(--board-paper); --ink: var(--board-ink);
+}
+:root[data-appearance]:not([data-appearance="current"]) .board .cell:focus-visible { outline-color: var(--board-focus); }
+:root[data-appearance]:not([data-appearance="current"]) .word-list li.is-found { color: var(--list-found-ink); }
+.appearance-preview .home-letter-grid { background: var(--board-paper, var(--theme-paper)); }
+.appearance-preview .home-letter-grid span { color: var(--board-ink, var(--theme-ink)); }
+.appearance-preview[data-appearance="current"] { --board-paper: #f8f9f2; --board-ink: #5e7352; }

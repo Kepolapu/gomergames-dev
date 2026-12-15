@@ -815,8 +815,7 @@
         button.append(number, marker, detail);
         button.addEventListener('click', async () => {
           if (await loadPuzzle(round.id)) {
-            $('library-dialog').close();
-            focusCell(activeCell);
+            finishLibrarySelection();
           }
         });
         rounds.append(button);
@@ -928,9 +927,9 @@
     const resume = target && saved.maps[target] && !saved.maps[target].complete;
     $('home-play').textContent = resume ? 'Resume' : 'Play';
     $('home-play').disabled = cloudBlocked();
-    $('home-difficulty').textContent = `${difficulty || 'Easy'} difficulty`;
-    $('home-difficulty').disabled = false;
-    $('home-round').textContent = homeCategory(target);
+    $('settings-difficulty').textContent = difficulty || 'Easy';
+    $('settings-puzzles').disabled = false;
+    $('settings-category').textContent = homeCategory(target);
     $('home-play').dataset.seed = target || '';
   }
   function renderGems() {
@@ -1071,7 +1070,7 @@
     } catch (error) {
       if (request !== loadNumber) return false;
       showError(error?.kind || 'damaged', async () => {
-        if (await loadPuzzle(id) && $('library-dialog').open) $('library-dialog').close();
+        if (await loadPuzzle(id) && $('library-dialog').open) finishLibrarySelection();
       }, error);
       return false;
     } finally {
@@ -1088,8 +1087,9 @@
     document.title = `${puzzle.title.toUpperCase()} · Gomer Games`;
     $('board').setAttribute('aria-label', `${puzzle.title}, ${puzzle.rows} rows by ${puzzle.cols} columns word search`);
     $('hint-button').disabled = false;
-    showScreen('game'); renderBoard(); renderProgress(); renderLibrary();
-    focusCell(activeCell);
+    showScreen('game'); renderBoard();
+    if ($('library-dialog').open) finishLibrarySelection();
+    renderProgress(); renderLibrary(); focusCell(activeCell);
   }
   function renderBoard() {
     const board = $('board'), letters = $('letters');
@@ -1590,6 +1590,11 @@
       if (target) row.scrollLeft = target.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - 3;
     });
   }
+  function finishLibrarySelection() {
+    if ($('library-dialog').open) $('library-dialog').close();
+    if ($('settings-dialog').open) $('settings-dialog').close();
+    focusCell(activeCell);
+  }
   async function openLibrary() {
     if (!catalog) return;
     cancelSelection(); const request = ++loadNumber;
@@ -1664,9 +1669,9 @@
     placeBanners();
   });
   $('settings-dialog').addEventListener('close', () => {
-    if (!document.querySelector('dialog[open]')) $('library-button').focus();
+    if (!document.querySelector('dialog[open]') && !document.activeElement?.closest('#letters .cell')) $('library-button').focus();
   });
-  $('home-difficulty').addEventListener('click', openLibrary);
+  $('settings-puzzles').addEventListener('click', openLibrary);
   function stopForLocalReset() {
     localResetGuard = true;
     ++saveEpoch; ++loadNumber;

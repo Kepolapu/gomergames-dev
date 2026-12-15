@@ -149,3 +149,7 @@ body.account-screen { background: var(--ws-backdrop); background-color: var(--ws
   background-repeat: no-repeat;
 }
 :root[data-appearance="current"] body.wordsearch-game.is-home { --original-shade: transparent; }
+
+.settings-puzzle-summary { display: grid; gap: 2px; text-align: right; }
+.settings-puzzle-summary small, .settings-offline-status { color: var(--ws-quiet); font-size: 12px; font-weight: 500; }
+.settings-offline-status { margin: 4px 0 10px; line-height: 1.4; }

@@ -74,9 +74,6 @@
       </div>
       <div class="home-play-area">
         <button id="home-play" class="button primary-button home-play" disabled>Play</button>
-        <button id="home-difficulty" class="home-difficulty" type="button" aria-haspopup="dialog" aria-controls="library-dialog" title="Choose difficulty and puzzle" disabled>Easy difficulty</button>
-        <p id="home-round" class="home-round"></p>
-          <p id="offline-readiness" class="home-round" role="status" aria-live="polite" hidden></p>
       </div>
     </section>
     <div id="game-layout" class="game-layout" aria-busy="true" hidden>
@@ -268,6 +265,10 @@
           <button id="settings-zoom-in" class="button" type="button" aria-label="Increase letter size">+</button>
         </div>
       </div>
+      <button id="settings-puzzles" type="button" class="settings-row settings-link" aria-haspopup="dialog" aria-controls="library-dialog" disabled>
+        <span class="settings-caption"><span aria-hidden="true">&#9638;</span> Difficulty and puzzles</span>
+        <span class="settings-link-trailing"><span class="settings-puzzle-summary"><strong id="settings-difficulty">Easy</strong><small id="settings-category"></small></span><span aria-hidden="true">&#8250;</span></span>
+      </button>
       <button id="settings-customize" type="button" class="settings-row settings-link" aria-haspopup="dialog" aria-controls="appearance-dialog">
         <span class="settings-caption"><span aria-hidden="true">&#9672;</span> Customize</span>
         <span class="settings-link-trailing"><span id="settings-theme-name">Default</span><span aria-hidden="true">&#8250;</span></span>
@@ -281,6 +282,7 @@
     </div>
     <details class="settings-extra">
       <summary>Progress and device data</summary>
+      <p id="offline-readiness" class="settings-offline-status" role="status" aria-live="polite" hidden></p>
       <dl class="settings-find-stats" aria-label="Word Search statistics">
         <div><dt>Total words found</dt><dd id="total-words-found">0</dd></div>
         <div><dt>Bonus words found</dt><dd id="bonus-words-found">0</dd></div>

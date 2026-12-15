@@ -74,6 +74,7 @@
       </div>
       <div class="home-play-area">
         <button id="home-play" class="button primary-button home-play" disabled>Play</button>
+        <p id="offline-readiness" class="home-round" role="status" aria-live="polite" hidden></p>
       </div>
     </section>
     <div id="game-layout" class="game-layout" aria-busy="true" hidden>
@@ -282,7 +283,6 @@
     </div>
     <details class="settings-extra">
       <summary>Progress and device data</summary>
-      <p id="offline-readiness" class="settings-offline-status" role="status" aria-live="polite" hidden></p>
       <dl class="settings-find-stats" aria-label="Word Search statistics">
         <div><dt>Total words found</dt><dd id="total-words-found">0</dd></div>
         <div><dt>Bonus words found</dt><dd id="bonus-words-found">0</dd></div>

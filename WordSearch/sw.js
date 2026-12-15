@@ -4,7 +4,7 @@ if (!['https://dev.gomergames.com','http://127.0.0.1:8875'].includes(self.locati
 
 const APP_SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `wordsearch-dev-${encodeURIComponent(APP_SCOPE.pathname)}-`;
-const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b-offline-readiness-1-find-stats-1-banner-preview-1-adsense-loader-1-offline-recovery-2-letter-size-1-no-retired-banner-1-appearance-11-home-play-only`;
+const CACHE_NAME = `${CACHE_PREFIX}5ba04062e55ceac2623a0aae8da0fdbbf01b3c5b-offline-readiness-1-find-stats-1-banner-preview-1-adsense-loader-1-offline-recovery-2-letter-size-1-no-retired-banner-1-appearance-12-home-offline-status`;
 // Keep a frozen copy of the installed game apart from network-first runtime
 // updates. A newer file fetched by another tab must not change an offline page.
 const INSTALLED_CACHE_NAME = `${CACHE_NAME}-installed`;

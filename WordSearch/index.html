@@ -20,6 +20,7 @@
   <script defer src="progression-config.js"></script>
   <script defer src="celebrations.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="appearance.js"></script>
   <script type="module" src="account-session.mjs"></script>
   <script type="module" src="dev-bootstrap.mjs"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8376826557000175"
@@ -73,6 +74,7 @@
       </div>
       <div class="home-play-area">
         <button id="home-play" class="button primary-button home-play" disabled>Play</button>
+        <button id="home-customize" type="button" class="button home-customize" aria-haspopup="dialog" aria-controls="appearance-dialog">Customize</button>
         <button id="home-difficulty" class="home-difficulty" type="button" aria-haspopup="dialog" aria-controls="library-dialog" title="Choose difficulty and puzzle" disabled>Easy difficulty</button>
         <p id="home-round" class="home-round"></p>
           <p id="offline-readiness" class="home-round" role="status" aria-live="polite" hidden></p>
@@ -148,6 +150,33 @@
     </div>
   </main>
   </div>
+  <dialog id="appearance-dialog" class="appearance-dialog" aria-labelledby="appearance-title">
+    <h2 id="appearance-title">Customize</h2>
+    <form id="appearance-form">
+      <fieldset class="appearance-options">
+        <legend>Choose a free theme</legend>
+        <label><input type="radio" name="theme" value="current" checked> Current</label>
+        <label><input type="radio" name="theme" value="sea-glass"> Sea Glass</label>
+        <label><input type="radio" name="theme" value="midnight-gold"> Midnight Gold</label>
+      </fieldset>
+      <div id="appearance-preview" class="appearance-preview" data-appearance="current">
+        <strong>Preview</strong>
+        <div class="home-letter-grid" aria-hidden="true">
+          <span>W</span><span>O</span><span>R</span><span>D</span><span>S</span>
+          <span>F</span><span>I</span><span>N</span><span>D</span><span>A</span>
+          <span>L</span><span>E</span><span>A</span><span>F</span><span>E</span>
+          <span>P</span><span>L</span><span>A</span><span>Y</span><span>R</span>
+          <span>S</span><span>M</span><span>I</span><span>L</span><span>E</span>
+        </div>
+        <span><s>WORDS</s> and <s>PLAY</s> found</span>
+      </div>
+      <div class="appearance-actions">
+        <button id="appearance-cancel" type="button" class="button">Cancel</button>
+        <button type="submit" class="button primary-button">Use theme</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="library-dialog" class="library-dialog" aria-labelledby="library-title">
     <div class="library-top">
       <div class="dialog-heading">

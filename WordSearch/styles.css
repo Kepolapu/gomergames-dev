@@ -452,3 +452,28 @@ dialog .save-notice:not(:empty) { margin: -8px 0 16px; }
   .home-letter-grid span { font-size: 18px; }
   .home-identity h1 { font-size: 40px; }
 }
+
+
+.home-customize { display: block; margin: 8px auto 0; min-height: 44px; padding: 7px 15px; background: var(--theme-paper, #fffdf7); color: var(--theme-ink, #23364a); }
+.appearance-dialog { box-sizing: border-box; width: min(390px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.appearance-options { display: grid; gap: 4px; border: 0; padding: 0; margin: 8px 0; }
+.appearance-options label { display: flex; gap: .6rem; min-height: 44px; align-items: center; font-weight: 650; }
+.appearance-preview { padding: 10px; border-radius: 14px; background: var(--theme-accent, #466858); color: var(--theme-on-accent, #fffdf7); text-align: center; }
+.appearance-preview .home-letter-grid { width: min(132px, 100%); margin: 6px auto; }
+.appearance-preview .home-letter-grid span { font-size: 16px; }
+.appearance-preview .home-letter-grid::before { top: 14px; height: 17px; }
+.appearance-preview .home-letter-grid::after { top: 62%; height: 17px; }
+.appearance-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+[data-appearance="sea-glass"] { --theme-ink: #123a3b; --theme-paper: #ecf9f4; --theme-accent: #12655c; --theme-on-accent: #fffefa; --theme-edge: #39887b; --preview-found-a: #a6d8c6; --preview-found-b: #f2ce9d; }
+[data-appearance="midnight-gold"] { --theme-ink: #241f34; --theme-paper: #fff7df; --theme-accent: #25233e; --theme-on-accent: #ffdc86; --theme-edge: #a47b35; --preview-found-a: #f2cc72; --preview-found-b: #cabce8; }
+/* The default preview must not inherit colors from a different applied theme. */
+.appearance-preview[data-appearance="current"] { --theme-ink: #5e7352; --theme-paper: #f8f9f2; --theme-accent: #466858; --theme-on-accent: #fffdf7; --preview-found-a: #d0dfbd; --preview-found-b: #f0dba5; }
+.appearance-preview .home-letter-grid, :root[data-appearance]:not([data-appearance="current"]) .home-screen .home-letter-grid { background: var(--theme-paper); }
+.appearance-preview .home-letter-grid span, :root[data-appearance]:not([data-appearance="current"]) .home-screen .home-letter-grid span { color: var(--theme-ink); }
+.home-letter-grid::before { background: var(--preview-found-a, #d0dfbd); }
+.home-letter-grid::after { background: var(--preview-found-b, #f0dba5); }
+:root[data-appearance]:not([data-appearance="current"]) :is(.word-panel,.board,.board-controls) { --paper: var(--theme-paper); --ink: var(--theme-ink); }
+:root[data-appearance]:not([data-appearance="current"]) :is(.word-panel,.board) { border-color: var(--theme-edge); }
+:root[data-appearance]:not([data-appearance="current"]) .word-panel { color: var(--theme-ink); }
+:root[data-appearance]:not([data-appearance="current"]) .home-play,
+:root[data-appearance]:not([data-appearance="current"]) .home-play:hover:not(:disabled) { background: var(--theme-accent); color: var(--theme-on-accent); border-color: var(--theme-edge); }

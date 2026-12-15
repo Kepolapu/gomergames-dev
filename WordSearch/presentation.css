@@ -109,3 +109,27 @@
 :root[data-appearance="midnight-gold"] { --ws-backdrop: radial-gradient(circle at 20px 18px, #d9ac6e44 1px, transparent 2px) 0 0 / 51px 53px, radial-gradient(circle at 9px 37px, #efcf9650 1px, transparent 2px) 0 0 / 77px 67px, radial-gradient(ellipse at 70% 12%, #584260, transparent 69%), linear-gradient(160deg, #302442, #191628); --ws-backdrop-base: #272036; }
 :root[data-appearance] body.wordsearch-game::before, body.wordsearch-game::before { background: var(--ws-backdrop); background-color: var(--ws-backdrop-base); }
 body.account-screen { background: var(--ws-backdrop); background-color: var(--ws-backdrop-base); min-height: 100dvh; }
+
+/* Gameplay chrome follows the same palette as the board and Settings. */
+:root { --ws-icon: #176252; --list-found-ink: #465f54; --list-find-flash: #176252; }
+:root[data-appearance="sea-glass"] { --ws-icon: #12655c; --list-found-ink: #3c6557; --list-find-flash: #245d60; }
+:root[data-appearance="midnight-gold"] { --ws-icon: #ffdc86; --list-found-ink: #e5cfb2; --list-find-flash: #ffdc86; }
+:root[data-appearance] .wordsearch-game .word-panel {
+  --paper: var(--ws-surface);
+  --ink: var(--ws-ink);
+  background: var(--ws-surface); color: var(--ws-ink); border-color: var(--ws-line);
+}
+.wordsearch-game .word-panel .progress-count { color: var(--ws-quiet); }
+.wordsearch-game .word-panel .progress-track { background: var(--ws-soft); }
+:root[data-appearance] .wordsearch-game .progress-track > div { background: var(--ws-accent); }
+.wordsearch-game .word-panel .word-list li.is-found { color: var(--list-found-ink); }
+:root[data-appearance] .wordsearch-game .game-header :is(.header-icon-button,.header-icon-button:hover:not(:disabled)) {
+  color: var(--ws-icon); background: var(--ws-soft); border-color: var(--ws-line);
+}
+.wordsearch-game .game-header :is(.home-button,.settings-button) svg { filter: none; }
+.wordsearch-game .game-header .avatar-square.is-signed-in::after { border-color: var(--ws-surface); background: var(--ws-icon); }
+.wordsearch-game .word-panel .bonus-button { color: var(--ws-icon); }
+.wordsearch-game .word-panel .bonus-button:hover { background: var(--ws-soft); }
+.wordsearch-game .word-panel .bonus-button:focus-visible { outline-color: var(--ws-focus); }
+.wordsearch-game .puzzle-banner-mock { background: var(--ws-surface); color: var(--ws-quiet); border-color: var(--ws-line); }
+.wordsearch-game .word-list li.is-hinted .word-label { background: var(--ws-soft); color: var(--ws-ink); box-shadow: 0 0 0 2px var(--ws-icon); }

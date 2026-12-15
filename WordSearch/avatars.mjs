@@ -1,8 +1,8 @@
 // Avatar IDs are account data; their artwork is trusted, local markup only.
 const PRESETS = Object.freeze({
   default: Object.freeze({ label: 'Default avatar', markup: `
-    <circle cx="16" cy="10" r="5" fill="#4b7051"/>
-    <path d="M6 27v-2a10 10 0 0 1 20 0v2Z" fill="#4b7051"/>` }),
+    <circle cx="16" cy="10" r="5" fill="currentColor"/>
+    <path d="M6 27v-2a10 10 0 0 1 20 0v2Z" fill="currentColor"/>` }),
   fox: Object.freeze({ label: 'Fox', markup: `
     <path d="M5 14 4 3l10 7m13 4 1-11-10 7" fill="#e88737" stroke="#87502d" stroke-width="1.2" stroke-linejoin="round"/>
     <path d="m7 6 1 7 5-3m12-4-1 7-5-3" fill="#f5c2a0"/>

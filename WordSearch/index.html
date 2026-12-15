@@ -143,7 +143,7 @@
     <form id="appearance-form">
       <fieldset class="appearance-options">
         <legend>Choose a free theme</legend>
-        <label><input type="radio" name="theme" value="current" checked> Current</label>
+        <label><input type="radio" name="theme" value="current" checked> Original</label>
         <label><input type="radio" name="theme" value="sea-glass"> Sea Glass</label>
         <label><input type="radio" name="theme" value="midnight-gold"> Midnight Gold</label>
       </fieldset>
@@ -269,6 +269,13 @@
           <button id="settings-zoom-in" class="button" type="button" aria-label="Increase letter size">+</button>
         </div>
       </div>
+      <label class="settings-row"><span class="settings-caption"><span aria-hidden="true">&#9672;</span> Theme</span>
+        <select id="settings-theme" class="settings-theme-select" aria-label="Theme">
+          <option value="current">Original</option>
+          <option value="sea-glass">Sea Glass</option>
+          <option value="midnight-gold">Midnight Gold</option>
+        </select>
+      </label>
       <details class="settings-help">
         <summary class="settings-row"><span class="settings-caption"><span aria-hidden="true">?</span> How to play</span><span aria-hidden="true">&#8250;</span></summary>
         <p>Drag from the first letter to the last, in a straight line. Find all the listed words to finish the round. Guest progress is saved on this device.</p>

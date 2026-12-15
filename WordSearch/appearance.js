@@ -2,7 +2,7 @@
   'use strict';
   const key = 'wordSearch.appearance.v1';
   // Keep the stored "current" value compatible with earlier builds.
-  const themes = new Map([['current', 'Default'], ['sea-glass', 'Sea Glass'], ['midnight-gold', 'Midnight Gold']]);
+  const themes = new Map([['current', 'Default'], ['sea-glass', 'Sea Glass'], ['midnight-gold', 'Midnight']]);
   const root = document.documentElement;
   const open = document.getElementById('settings-customize');
   const dialog = document.getElementById('appearance-dialog');

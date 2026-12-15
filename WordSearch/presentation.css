@@ -140,3 +140,12 @@ body.account-screen { background: var(--ws-backdrop); background-color: var(--ws
 }
 .settings-link-trailing { display: flex; align-items: center; gap: 8px; color: var(--ws-quiet); font-size: 13px; text-align: right; }
 .settings-link-trailing > [aria-hidden="true"] { font-size: 20px; }
+
+/* Only Original uses the classic scenery. Other themes keep their own art. */
+:root[data-appearance="current"] body.wordsearch-game::before {
+  background-image: linear-gradient(var(--original-shade, #1122231a), var(--original-shade, #1122231a)), url("backgrounds/home-sky-portrait-v1.webp");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+:root[data-appearance="current"] body.wordsearch-game.is-home { --original-shade: transparent; }

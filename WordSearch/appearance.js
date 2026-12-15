@@ -23,6 +23,7 @@
     active = theme;
     paint();
     try { localStorage.setItem(key, theme); } catch {}
+    document.dispatchEvent(new Event('wordsearch:appearance-changed'));
     return true;
   }
   paint();

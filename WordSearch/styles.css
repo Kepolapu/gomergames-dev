@@ -487,7 +487,7 @@ dialog .save-notice:not(:empty) { margin: -8px 0 16px; }
   --mark-selected-fill: #654416; --mark-selected-ring: #e9be6f;
   --mark-bloom-fill: #825a25; --mark-bloom-ring: #d6a65c;
   --board-focus: #ffdc86;
-  --preview-found-a: #725122; --preview-found-b: #5b3e71;
+  --preview-found-a: #90652a; --preview-found-b: #795597;
 }
 :root[data-appearance]:not([data-appearance="current"]) .board {
   --paper: var(--board-paper); --ink: var(--board-ink);

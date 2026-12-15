@@ -20,9 +20,10 @@
       miss: '#d98f86'
     },
     'midnight-gold': {
-      found: ['#725122', '#5b3e71', '#235563', '#5a4b38', '#783d55', '#365879'],
+      found: ['#90652a', '#795597', '#26747d', '#80643f', '#a45172', '#386f9a'],
+      foundOpacity: .90,
       selection: ['#e9be6f', '#654416'],
-      bonus: ['#896027', '#67441f'],
+      bonus: ['#896027', '#8a6228'],
       miss: '#713749'
     }
   });
@@ -1143,6 +1144,10 @@
     clearWordTransitions();
     if (puzzle) renderProgress();
   });
+  document.addEventListener('wordsearch:appearance-changed', () => {
+    clearWordTransitions();
+    if (puzzle) renderProgress();
+  });
   function transitionStyle(node, transition) {
     node.style.setProperty('--word-duration', `${WORD_TRANSITION_MS}ms`);
     node.style.setProperty('--word-delay', `${Math.min(0, transition.started - performance.now())}ms`);
@@ -1166,7 +1171,7 @@
     const glow = line(cells, color, { width: 90, opacity: 0 });
     const parent = isBonus ? bonusHighlight(transition) : $('highlights');
     const ring = line(cells, isBonus ? (boardTheme()?.bonus[0] || '#c99a2c') : color, { width: isBonus ? 76 : 70, opacity: isBonus ? .9 : 0, parent });
-    const fill = line(cells, color, { width: isBonus ? 66 : 70, opacity: isBonus ? .92 : .72, parent });
+    const fill = line(cells, color, { width: isBonus ? 66 : 70, opacity: isBonus ? .92 : (boardTheme()?.foundOpacity ?? .72), parent });
     for (const [node, part] of [[glow, 'glow'], [ring, 'ring'], [fill, 'fill']]) {
       node.classList.add(`word-${part}`);
       transitionStyle(node, transition);
@@ -1205,7 +1210,7 @@
       if (!found.has(entry.word)) return;
       const transition = wordTransitions.get(entry.word);
       if (transition) wordTransitionLine(transition);
-      else line(entry.cells, foundColor(i));
+      else line(entry.cells, foundColor(i), { opacity: boardTheme()?.foundOpacity ?? .72 });
       entry.cells.forEach(cell => foundCells.add(`${cell.row},${cell.col}`));
     });
     // Translucent gold keeps bonus words distinct while crossing colors show through.

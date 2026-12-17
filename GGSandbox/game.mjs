@@ -57,7 +57,7 @@ function labels(){
  myTurn()?(match.note==='Fresh rack.'?'Fresh rack. ':'')+'Pull back to aim and shoot.':match.note||'Lining up a shot.'));
 }
 function queue(){if(!frame)frame=requestAnimationFrame(paint)}
-new ResizeObserver(queue).observe(court);
+new ResizeObserver(onViewportChange).observe(court);
 function paint(){
  frame=0;
  const width=court.clientWidth,height=court.clientHeight;if(!width||!height)return;
@@ -134,8 +134,23 @@ function paint(){
   ctx.restore();
  }
 }
-function coords(e){
- const r=court.getBoundingClientRect(),g=geometry;if(!g)return null;
+function viewport(){
+ const v=window.visualViewport;
+ return [v?.scale??1,v?.offsetLeft??0,v?.offsetTop??0];
+}
+function unchanged(){
+ if(!drag)return true;
+ const r=court.getBoundingClientRect(),s=drag.bounds;
+ return Math.max(Math.abs(r.left-s.left),Math.abs(r.top-s.top),Math.abs(r.width-s.width),Math.abs(r.height-s.height))<1
+  &&viewport().every((n,i)=>Math.abs(n-drag.viewport[i])<.02)
+  &&drag.transform.portrait===matchMedia('(orientation: portrait)').matches;
+}
+function onViewportChange(){
+ if(!unchanged())abortAim();
+ queue();
+}
+function coords(e,r=drag?.bounds??court.getBoundingClientRect(),g=drag?.transform??geometry){
+ if(!g)return null;
  const dx=(e.clientX-r.left-g.x)/g.scale,dy=(e.clientY-r.top-g.y)/g.scale;
  return g.portrait?[500+dy,250-dx]:[500+dx,250+dy];
 }
@@ -149,20 +164,24 @@ court.onpointerdown=e=>{
  const b=cue();if(match.hand&&!b){send({type:'place',x:p[0],y:p[1]});return;}
  if(!b)return;
  if(match.hand&&Math.hypot(p[0]-b[1],p[1]-b[2])>2*(match.radius??12)){send({type:'place',x:p[0],y:p[1]});return;}
- drag={id:e.pointerId,start:p,cue:[b[1],b[2]]};court.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,start:p,cue:[b[1],b[2]],bounds:court.getBoundingClientRect(),transform:{...geometry},viewport:viewport()};court.setPointerCapture(e.pointerId);
  const dx=b[1]-p[0],dy=b[2]-p[1];
  setAim(Math.hypot(dx,dy)>5?Math.atan2(dy,dx):0,0);
 };
 court.onpointermove=e=>{
  if(!drag||e.pointerId!==drag.id)return;
+ if(!unchanged()){abortAim();return;}
  const p=coords(e);if(!p)return;
  const travel=Math.hypot(p[0]-drag.start[0],p[1]-drag.start[1]);
  const dx=drag.cue[0]-p[0],dy=drag.cue[1]-p[1];
  setAim(Math.atan2(dy,dx),powerOf(Math.min(travel,Math.hypot(dx,dy))));
 };
-court.onpointerup=e=>{if(drag?.id===e.pointerId){court.onpointermove(e);release();}};
+court.onpointerup=e=>{if(drag?.id===e.pointerId){court.onpointermove(e);if(drag)release();}};
 court.onpointercancel=()=>abortAim();court.onlostpointercapture=()=>{if(drag)abortAim()};
 window.addEventListener('orientationchange',abortAim);
+window.addEventListener('resize',onViewportChange);
+window.visualViewport?.addEventListener('resize',onViewportChange);
+window.visualViewport?.addEventListener('scroll',onViewportChange);
 el('cancel').onclick=()=>{abortAim();court.focus();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aim)abortAim()});
 court.onkeydown=e=>{
@@ -245,4 +264,4 @@ function resume(){if(!room||document.hidden)return;closeFeed();note('Reconnectin
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeFeed();else resume()});
 window.addEventListener('online',resume);
 try{const saved=sessionStorage.getItem(key);if(saved&&codeRx.test(saved))void connect(saved)}catch{}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=7').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=8').catch(()=>{});

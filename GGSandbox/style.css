@@ -9,3 +9,9 @@
  #stage{grid-column:2;grid-row:1/-1}
  footer{grid-column:1;grid-row:3;flex-direction:column;justify-content:flex-end}
 }
+
+/* Aim controls cannot change the court's grid size. */
+body.in-room{overscroll-behavior:none}
+body.in-room main{height:100svh}
+#cancel{position:absolute;z-index:1;bottom:12px;left:50%;transform:translateX(-50%);font-size:.8rem;min-height:44px;touch-action:manipulation;background:var(--bg)}
+body.in-room #status{position:absolute;z-index:3;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:80%;width:max-content;pointer-events:none;background:var(--bg);border-radius:7px;padding:3px 8px}

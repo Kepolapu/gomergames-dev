@@ -1,4 +1,4 @@
-import { sandboxAccount } from './account.mjs';
+import { sandboxAccount } from './account.mjs?v=4';
 const el=id=>document.getElementById(id);
 const account=sandboxAccount(el,()=>{closeFeed();openFeed()});
 let guest;try{guest=localStorage.getItem('gg-sandbox-guest-id');if(!guest){guest=crypto.randomUUID();localStorage.setItem('gg-sandbox-guest-id',guest)}}catch{guest=crypto.randomUUID()}
@@ -67,4 +67,4 @@ function openFeed(){
 function resume(){if(!room||document.hidden)return;closeFeed();void refresh();openFeed();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeFeed();else resume()});window.addEventListener('online',resume);
 try{const saved=sessionStorage.getItem(key);if(knownCode.test(saved))void connect(saved)}catch{}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=4').catch(()=>{});

@@ -53,7 +53,7 @@ function labels(){
  match.phase==='waiting'?'Waiting for both players.':
  match.phase==='finished'?(match.winner===s?'You won!':n[match.winner]+' wins.')+' '+match.note:
  match.phase==='rolling'?'Shot in play.':
- who+' · '+(match.hand?(match.note.startsWith('Scratch')?'Scratch. ':'Foul. ')+(myTurn()?'Tap the table to place the cue ball.':'Ball in hand.'):
+ who+' · '+(match.hand&&cue()?(myTurn()?'Cue ball placed. Pull back to shoot.':'Cue ball placed.'):match.hand?(match.note.startsWith('Scratch')?'Scratch. ':'Foul. ')+(myTurn()?'Tap the table to place the cue ball.':'Ball in hand.'):
  myTurn()?(match.note==='Fresh rack.'?'Fresh rack. ':'')+'Pull back to aim and shoot.':match.note||'Lining up a shot.'));
 }
 function queue(){if(!frame)frame=requestAnimationFrame(paint)}

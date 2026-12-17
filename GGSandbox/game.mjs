@@ -37,7 +37,11 @@ function render(){
  }));
  labels();
 }
+function roomMenu(open){el('room').classList.toggle('room-menu',open);el('table-menu').setAttribute('aria-expanded',String(open));}
+el('table-menu').onclick=()=>roomMenu(!el('room').classList.contains('room-menu'));
+function tableOnly(active){document.body.classList.toggle('table-only',active);el('table-menu').hidden=!active;if(!active)roomMenu(false);}
 function labels(){
+ tableOnly(!!match&&!match.practice&&match.phase!=='finished');
  if(!match){for(let i=0;i<2;i++){set('name'+i,'Player '+(i+1));set('group'+i,'');el('p'+i).classList.remove('turn');}el('rematch').hidden=true;return;}
  const s=seat(),n=match.seat.map((id,i)=>roster.find(p=>p.id===id)?.name??'Player '+(i+1));
  set('mode-label',match.mode==='pool9'?'9-ball':'8-ball');
@@ -74,7 +78,7 @@ function paint(){
  const circle=(x,y,r,f)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=f;ctx.fill()};
  rr(-35,-35,1070,570,33,edge);
  rr(-33,-33,1066,566,31,grad(0,-30,0,530,rail,edge),trim,2);
- rr(-24,-24,1048,548,22,null,trim+'70',2);
+ rr(-24,-24,1048,548,22,null,myTurn()?guide+'fb':trim+'70',myTurn()?3:2);
  for(let yy of [-25,525])for(let x of [125,250,375,625,750,875]){
   ctx.save();ctx.translate(x,yy);ctx.rotate(Math.PI/4);ctx.fillStyle=trim;ctx.fillRect(-2.5,-2.5,5,5);ctx.restore();
  }
@@ -121,6 +125,12 @@ function paint(){
  }
  for(const [n,x,y] of balls)ball(n,x,y);
  if(cursor&&myTurn()&&match.hand){const [x,y]=cursor;ctx.globalAlpha=.55;ball(0,x,y);ctx.globalAlpha=1;}
+ if(myTurn()&&match.hand&&!b&&!cursor){
+  ctx.save();ctx.translate(500,250);if(portrait)ctx.rotate(-Math.PI/2);
+  rr(-129,-24,258,48,13,'#102019f3',guide+'90',1);
+  ctx.fillStyle='#ffffff';ctx.font='700 20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('Tap to place cue ball',0,0);ctx.restore();
+ }
  if(more)queue();
  function ball(n,x,y){
   ctx.save();ctx.translate(x,y);if(portrait)ctx.rotate(-Math.PI/2);ctx.scale(R/12,R/12);
@@ -159,8 +169,13 @@ function abortAim(){drag=null;aim=null;el('power').firstElementChild.style.width
 function send(m){if(socket?.readyState===WebSocket.OPEN&&me&&match&&socket.bufferedAmount<4096)socket.send(JSON.stringify({...m,rev:match.revision,practice:!!match.practice}));}
 function release(){if(aim&&myTurn()&&aim.power>=.035)send({type:'shot',dx:Math.cos(aim.angle),dy:Math.sin(aim.angle),power:aim.power});abortAim();}
 court.onpointerdown=e=>{
- if(!myTurn()||!e.isPrimary||e.button!==0)return;
+ if(!e.isPrimary||e.button!==0)return;
  const p=coords(e);if(!p)return;
+ if(document.body.classList.contains('table-only')){
+  if(el('room').classList.contains('room-menu')){roomMenu(false);return;}
+  if(p[0]<-12||p[0]>1012||p[1]<-12||p[1]>512){roomMenu(true);return;}
+ }
+ if(!myTurn())return;
  const b=cue();if(match.hand&&!b){send({type:'place',x:p[0],y:p[1]});return;}
  if(!b)return;
  if(match.hand&&Math.hypot(p[0]-b[1],p[1]-b[2])>2*(match.radius??12)){send({type:'place',x:p[0],y:p[1]});return;}
@@ -183,7 +198,7 @@ window.addEventListener('resize',onViewportChange);
 window.visualViewport?.addEventListener('resize',onViewportChange);
 window.visualViewport?.addEventListener('scroll',onViewportChange);
 el('cancel').onclick=()=>{abortAim();court.focus();};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aim)abortAim()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(aim)abortAim();else if(el('room').classList.contains('room-menu')&&!el('preferences').open)roomMenu(false);}});
 court.onkeydown=e=>{
  if(!myTurn()||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;
  e.preventDefault();

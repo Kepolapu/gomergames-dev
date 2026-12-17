@@ -19,3 +19,18 @@ body.in-room main{height:100svh}
 #power{left:clamp(4px,5%,32px);width:26%;bottom:19px}
 #cancel{position:absolute;z-index:1;bottom:0;left:50%;transform:translateX(-50%);font-size:.8rem;min-height:44px;touch-action:manipulation;background:var(--bg)}
 body.in-room #status{position:absolute;z-index:3;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:80%;width:max-content;pointer-events:none;background:var(--bg);border-radius:7px;padding:3px 8px}
+/* Gameplay is the table. Room controls are a player-opened overlay. */
+body.table-only main{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.table-only #room{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+body.table-only #stage{display:block;grid-column:1;grid-row:1;position:static}
+body.table-only #power,body.table-only #cancel{display:none}
+body.table-only #room:not(.room-menu) .room-head,body.table-only #room:not(.room-menu) .seats,
+body.table-only #room:not(.room-menu) #online{display:none}
+body.table-only #room:not(.room-menu) footer{position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;overflow:hidden}
+body.table-only #table-menu{position:absolute;z-index:4;top:8px;left:8px;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+body.table-only #table-menu:focus-visible,body.table-only #room.room-menu #table-menu{clip-path:none;width:auto;height:auto;min-height:44px;padding:8px}
+body.table-only #room.room-menu .room-head,body.table-only #room.room-menu .seats,body.table-only #room.room-menu footer{
+ position:absolute;z-index:3;left:8px;right:8px;display:flex;flex-direction:row;margin:auto;max-width:560px;padding:5px;background:var(--bg);border-radius:10px}
+body.table-only #room.room-menu .room-head{top:57px}
+body.table-only #room.room-menu .seats{top:113px}
+body.table-only #room.room-menu footer{bottom:8px}

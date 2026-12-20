@@ -1,0 +1,1 @@
+export const enabled=true; export const origins=Object.freeze({tracker:'https://gg-tracker-owned-dev.gg-sandbox-cloudflare.workers.dev'});

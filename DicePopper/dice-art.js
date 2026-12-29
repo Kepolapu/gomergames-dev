@@ -64,5 +64,5 @@ svg+='<text x="'+N(c[0])+'" y="'+N(c[1]+font*.35)+'" text-anchor="middle" font-f
 }}
 svg+='</svg>';cache.set(key,svg);return svg;
 }
-window.DiceArt={paint(el,sides,value){el.dataset.value=String(value);el.innerHTML=render(sides,value);},faceCounts:Object.fromEntries(Object.keys(geoms).map(s=>[s,geoms[s].faces.length]))};
+window.DiceArt={paint(el,sides,value){el.dataset.value=String(value);if(sides===6||sides===20){const index=value==='?'?(sides===6?26:27):(sides===6?Number(value)-1:Number(value)+5);const sprite=document.createElement('span');sprite.className='photo-die';sprite.dataset.atlasIndex=String(index);sprite.style.setProperty('--atlas-x',(index%7/6*100)+'%');sprite.style.setProperty('--atlas-y',(Math.floor(index/7)/3*100)+'%');el.replaceChildren(sprite);return;}el.innerHTML=render(sides,value);},faceCounts:Object.fromEntries(Object.keys(geoms).map(s=>[s,geoms[s].faces.length]))};
 })();

@@ -4,3 +4,11 @@
 
 /* Scale the solids to the diameter of the actual tray, not screen width. */
 .inner{container-type:inline-size}.dice{inset:14% 11% 22%;gap:3px}.die{padding:0;line-height:1.1;gap:1px;width:100%;max-width:100%;align-content:center}.die .shape{width:min(100%,20cqi,80px);max-width:100%}.dice[data-count="1"] .shape{width:min(100%,42cqi,150px)}.dice[data-count="2"] .shape{width:min(100%,31cqi,112px)}.dice[data-dense=true] .shape{width:min(100%,14cqi,54px)}.dice[data-dense=true] .die{font-size:9px;gap:0}.die span:not(.shape){max-width:100%}
+
+/* Keep the tray and surrounding screen completely stationary while pressed. */
+html,body,main,.tray,.tray *,.palette,.palette *,.ghost {-webkit-tap-highlight-color:transparent}
+.tray,.tray *,.palette,.palette *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tray{transition:none;-webkit-transform:none;transform:none}
+.tray.pressed,.tray.popping{transform:none;animation:none;box-shadow:0 10px 24px #0008,0 0 0 1px #a8c3c266}
+.tray.pressed .press-mark{color:#f4d08d}.tray.pressed #press-label{color:#f4d08d}
+.press{width:70%;white-space:nowrap}

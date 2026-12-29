@@ -21,6 +21,11 @@ if(!reduced.matches){for(const b of diceEl.children){const el=b.querySelector('.
 const finish=()=>{dice.forEach((d,i)=>d.value=values[i]);rolled=true;busy=false;tray.classList.remove('popping');update();status.textContent='Rolled '+dice.map(d=>'d'+d.sides+': '+d.value).join(', ')+'.';};
 if(reduced.matches){finish();return;}const timer=setInterval(()=>{for(let i=0;i<dice.length;i++){const el=diceEl.children[i]?.querySelector('.shape');if(el)DiceArt.paint(el,dice[i].sides,random(dice[i].sides));}if(++ticks>=6){clearInterval(timer);finish();}},80);}
 function cancelHold(){hold=null;tray.classList.remove('pressed');$('press-label').textContent='Hold to pop';}
+/* Suppress native long-press menus on the game surface, not normal page controls. */
+tray.addEventListener('contextmenu',e=>e.preventDefault());
+tray.addEventListener('selectstart',e=>e.preventDefault());
+tray.addEventListener('touchstart',e=>{if(!e.target.closest('.die'))e.preventDefault();},{passive:false});
+tray.addEventListener('touchcancel',cancelHold);
 tray.addEventListener('pointerdown',e=>{if(e.target.closest('.die')||busy||drag||hold||!e.isPrimary||e.button!==0||!dice.length)return;e.preventDefault();tray.setPointerCapture(e.pointerId);hold={id:e.pointerId,start:performance.now()};tray.classList.add('pressed');$('press-label').textContent='Release to pop';});
 tray.addEventListener('pointerup',e=>{if(hold?.id!==e.pointerId)return;const ok=performance.now()-hold.start>=200&&inTray(e.clientX,e.clientY);cancelHold();if(ok)pop();else status.textContent='Hold the popper, then release to toss.';});
 tray.addEventListener('pointercancel',cancelHold);tray.addEventListener('lostpointercapture',cancelHold);roll.addEventListener('click',pop);clear.addEventListener('click',()=>{if(busy)return;dice=[];rolled=false;status.textContent='Add dice to begin.';update();});window.addEventListener('blur',()=>{stopDrag();cancelHold();});update();

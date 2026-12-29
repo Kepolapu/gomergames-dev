@@ -1,11 +1,11 @@
-/* A deliberate two-second shake, independent of roll generation. */
+/* A deliberate half-second shake, independent of roll generation. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.DiceShake=api;
 })(typeof globalThis==='object'?globalThis:this,function(){
   'use strict';
-  const DURATION=2000, PEAK=9.5, QUIET=4, MAX_GAP=520, MIN_GAP=85, MIN_PEAKS=6, REARM=550;
+  const DURATION=500, PEAK=9.5, QUIET=4, MAX_GAP=520, MIN_GAP=85, MIN_PEAKS=3, REARM=550, COOLDOWN=2000;
   const valid=v=>v&&[v.x,v.y,v.z].every(x=>typeof x==='number'&&Number.isFinite(x));
   const magnitude=v=>Math.hypot(...v);
   const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
@@ -32,7 +32,7 @@
       if(this.locked){
         if(strength<QUIET){
           if(this.quietAt===null)this.quietAt=now;
-          if(now-this.quietAt>=REARM&&now-this.lockAt>=1000){this.locked=false;this.clear();}
+          if(now-this.quietAt>=REARM&&now-this.lockAt>=COOLDOWN){this.locked=false;this.clear();}
         }else this.quietAt=null;
         return false;
       }
@@ -54,7 +54,7 @@
     let enabled=false,granted=!needsPermission,pending=false,seen=false;
     button.hidden=false;
     function label(){
-      button.textContent=pending?'Motion permission…':enabled?'Shake to pop: On (2s)':granted?'Shake to pop: Off':'Enable shake to pop';
+      button.textContent=pending?'Motion permission…':enabled?'Shake to pop: On (0.5s)':granted?'Shake to pop: Off':'Enable shake to pop';
       button.setAttribute('aria-pressed',String(enabled));
     }
     function motion(e){

@@ -14,7 +14,7 @@ html,body,main,.tray,.tray *,.palette,.palette *,.ghost {-webkit-tap-highlight-c
 .press{width:70%;white-space:nowrap}
 
 /* Original ray-traced, transparent 3D render atlas: 7 columns, 4 rows. */
-.photo-die{display:block;width:100%;height:100%;background-image:url('dice-real.webp?v=0.1.5');background-size:700% 400%;background-repeat:no-repeat;background-position:var(--atlas-x) var(--atlas-y);pointer-events:none}
+.photo-die{display:block;width:100%;height:100%;background-image:url('dice-real.webp?v=0.1.6');background-size:700% 400%;background-repeat:no-repeat;background-position:var(--atlas-x) var(--atlas-y);pointer-events:none}
 
 /* A restrained rim light while depressed; no size or page animation. */
 .tray.pressed{box-shadow:0 10px 24px #0008,0 0 0 2px rgba(139,234,192,.42),0 0 14px rgba(139,234,192,.20)}

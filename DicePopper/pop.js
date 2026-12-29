@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const TYPES=[4,6,8,10,12,20,100],MAX=12, $=id=>document.getElementById(id),tray=$('tray'), palette=$('palette'),diceEl=$('dice'), status=$('status'),roll=$('roll'),clear=$('clear');
 let dice=[],serial=0,drag=null,hold=null,busy=false,rolled=false;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let motionControl=null; const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function random(sides){const n=new Uint32Array(1),limit=4294967296-(4294967296%sides);do{crypto.getRandomValues(n)}while(n[0]>=limit);return n[0]%sides+1;}
 function shape(sides,value){const el=document.createElement('span');el.className='shape d'+sides;el.setAttribute('aria-hidden','true');DiceArt.paint(el,sides,value);return el;}
 function update(){const cols=dice.length<=1?1:dice.length===2?2:dice.length<=6?3:4;diceEl.dataset.count=String(dice.length);diceEl.style.setProperty('--cols',cols);diceEl.dataset.dense=String(dice.length>6);diceEl.replaceChildren();
@@ -16,7 +16,7 @@ b.addEventListener('pointerdown',e=>{if(busy||drag||hold||!e.isPrimary||e.button
 b.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){drag.ghost=shape(sides,sides);drag.ghost.classList.add('ghost');document.body.append(drag.ghost);}if(drag.ghost){drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';tray.classList.toggle('target',inTray(e.clientX,e.clientY));}});
 b.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=!!drag.ghost||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6;const accepted=!moved||inTray(e.clientX,e.clientY);stopDrag();if(accepted)add(sides);});
 b.addEventListener('pointercancel',stopDrag);b.addEventListener('lostpointercapture',stopDrag);b.addEventListener('click',e=>{if(e.detail===0)add(sides);});}
-function pop(){if(busy||!dice.length||drag)return;busy=true;try{if(typeof navigator.vibrate==="function")navigator.vibrate(35);}catch(_){/* Haptics may be disabled or unsupported. */}const values=dice.map(d=>random(d.sides));status.textContent='Popping…';update();tray.classList.add('popping');let ticks=0;
+function pop(fromShake=false){if(busy||!dice.length||drag||hold)return;busy=true;motionControl?.suppress();try{if(typeof navigator.vibrate==="function")navigator.vibrate(fromShake===true?120:35);}catch(_){/* Haptics may be disabled or unsupported. */}const values=dice.map(d=>random(d.sides));status.textContent='Popping…';update();tray.classList.add('popping');let ticks=0;
 if(!reduced.matches){for(const b of diceEl.children){const el=b.querySelector('.shape');el.style.setProperty('--x',(Math.random()*28-14)+'px');el.style.setProperty('--y',(-8-Math.random()*18)+'px');el.style.setProperty('--rot',(Math.random()*120-60)+'deg');el.classList.add('toss');}}
 const finish=()=>{dice.forEach((d,i)=>d.value=values[i]);rolled=true;busy=false;tray.classList.remove('popping');update();status.textContent='Rolled '+dice.map(d=>'d'+d.sides+': '+d.value).join(', ')+'.';};
 if(reduced.matches){finish();return;}const timer=setInterval(()=>{for(let i=0;i<dice.length;i++){const el=diceEl.children[i]?.querySelector('.shape');if(el)DiceArt.paint(el,dice[i].sides,random(dice[i].sides));}if(++ticks>=6){clearInterval(timer);finish();}},80);}
@@ -28,5 +28,5 @@ tray.addEventListener('touchstart',e=>{if(!e.target.closest('.die'))e.preventDef
 tray.addEventListener('touchcancel',cancelHold);
 tray.addEventListener('pointerdown',e=>{if(e.target.closest('.die')||busy||drag||hold||!e.isPrimary||e.button!==0||!dice.length)return;e.preventDefault();tray.setPointerCapture(e.pointerId);hold={id:e.pointerId,start:performance.now()};tray.classList.add('pressed');$('press-label').textContent='Release to pop';});
 tray.addEventListener('pointerup',e=>{if(hold?.id!==e.pointerId)return;const ok=performance.now()-hold.start>=200&&inTray(e.clientX,e.clientY);cancelHold();if(ok)pop();else status.textContent='Hold the popper, then release to toss.';});
-tray.addEventListener('pointercancel',cancelHold);tray.addEventListener('lostpointercapture',cancelHold);roll.addEventListener('click',pop);clear.addEventListener('click',()=>{if(busy)return;dice=[];rolled=false;status.textContent='Add dice to begin.';update();});window.addEventListener('blur',()=>{stopDrag();cancelHold();});update();
+tray.addEventListener('pointercancel',cancelHold);tray.addEventListener('lostpointercapture',cancelHold);roll.addEventListener('click',()=>pop());clear.addEventListener('click',()=>{if(busy)return;dice=[];rolled=false;status.textContent='Add dice to begin.';update();});window.addEventListener('blur',()=>{stopDrag();cancelHold();});motionControl=DiceShake.install({button:document.getElementById('shake-toggle'),canRoll:()=>!busy&&!drag&&!hold&&dice.length>0,onRoll:()=>pop(true)});update();
 })();

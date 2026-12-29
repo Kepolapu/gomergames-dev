@@ -14,7 +14,10 @@ html,body,main,.tray,.tray *,.palette,.palette *,.ghost {-webkit-tap-highlight-c
 .press{width:70%;white-space:nowrap}
 
 /* Original ray-traced, transparent 3D render atlas: 7 columns, 4 rows. */
-.photo-die{display:block;width:100%;height:100%;background-image:url('dice-real.webp?v=0.1.4');background-size:700% 400%;background-repeat:no-repeat;background-position:var(--atlas-x) var(--atlas-y);pointer-events:none}
+.photo-die{display:block;width:100%;height:100%;background-image:url('dice-real.webp?v=0.1.5');background-size:700% 400%;background-repeat:no-repeat;background-position:var(--atlas-x) var(--atlas-y);pointer-events:none}
 
 /* A restrained rim light while depressed; no size or page animation. */
 .tray.pressed{box-shadow:0 10px 24px #0008,0 0 0 2px rgba(139,234,192,.42),0 0 14px rgba(139,234,192,.20)}
+
+/* Optional motion control. No layout changes during motion itself. */
+.shake-toggle{display:block;margin:7px auto 0;border:1px solid #45616a;border-radius:10px;padding:7px 12px;color:#c7dcde;font-size:12px;min-height:34px}.shake-toggle[hidden]{display:none}.shake-toggle[aria-pressed=true]{color:var(--mint);border-color:#548d79;background:#1c392f}.shake-toggle:active{opacity:.8}

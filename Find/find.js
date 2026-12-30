@@ -1,22 +1,47 @@
 'use strict';
 // Coordinates and ring radii on a single 1536 × 1024 panel.
-const targets = {
+const tidal = {
   spot: [[444,245,56],[1411,361,119],[710,451,54],[433,803,51],[846,866,145]],
   hunt: [[269,106,62,"Net float"],[1414,99,80,"Cactus"],[343,300,41,"Cap badge"],[1114,298,39,"Red-roof cottage"],[1163,526,101,"Lantern"],[706,692,83,"Quill"],[136,893,107,"Crab"],[1391,837,97,"Starfish"]]
 };
 const $ = s => document.querySelector(s);
 const frames = [...document.querySelectorAll('.frame')];
 const stage = $('#stage'), list = $('ul'), dialog = $('dialog');
-const storage = 'gg.find.tidal.1';
-let saved;
-try {saved = JSON.parse(localStorage.getItem(storage))} catch {}
-let mode = saved?.mode === 'hunt' ? 'hunt' : 'spot';
-const progress = {};
-for (const key of Object.keys(targets)) {
-  const ids = saved?.[key];
-  progress[key] = new Set(Array.isArray(ids) ? ids.filter(i=>Number.isInteger(i)&&targets[key][i]) : []);
-  $('#'+key).onclick = () => select(key);
+const picnic = {
+  spot: [[265,258,31],[703,166,49],[695,663,56],[1164,693,89],[843,795,112]],
+  hunt: [[460,192,61,"Butterfly"],[527,314,55,"Windmill"],[479,600,56,"Mouse"],[710,509,84,"Sunflower"],[149,832,96,"Snail"],[338,750,115,"Boot"],[578,824,94,"Watermelon"],[1375,826,121,"Beach ball"]]
+};
+const rounds = [
+  {name:'Tidal Post Office',prefix:'Tidal',alt:'Otter at a seaside post office',targets:tidal},
+  {name:'Orchard Picnic',prefix:'Orchard',alt:'Squirrel playing music at an autumn picnic',targets:picnic}
+];
+function read(key) {
+  try {return JSON.parse(localStorage.getItem(key))} catch {return null}
 }
+const storage='gg.find.v2';
+const legacy=read('gg.find.tidal.1');
+const saved=read(storage);
+let mode=(saved?.mode ?? legacy?.mode)==='hunt'?'hunt':'spot';
+const active={spot:0,hunt:0};
+const records=rounds.map((round,index)=>{
+  const record={};
+  for(const key of ['spot','hunt']){
+    // Fall back to the original save only if this slot has never been saved.
+    const ids=read(storage+'.'+index+'.'+key) ?? (index===0?legacy?.[key]:[]);
+    record[key]=new Set(Array.isArray(ids)?ids.filter(i=>Number.isInteger(i)&&round.targets[key][i]):[]);
+  }
+  return record;
+});
+for(const key of Object.keys(active)){
+  if(saved?.active?.[key]===1)active[key]=1;
+  $('#'+key).onclick=()=>select(key);
+}
+let targets,progress,revision=0;
+const roundButton=$('#round');
+roundButton.onclick=()=>{
+  active[mode]=1-active[mode];
+  select(mode);
+};
 const points = new Map();
 const clamp = (v,a,b)=>Math.max(a, Math.min(b,v));
 let z=1, dx=0, dy=0, width=0, hint=-1, timer, pinch;
@@ -76,10 +101,34 @@ function render(){
     list.append(li);
   });
   if(complete)camera(); else marks();
-  try{localStorage.setItem(storage,JSON.stringify({mode,spot:[...progress.spot],hunt:[...progress.hunt]}))}catch{}
+  const next=complete && active[mode]===0;
+  roundButton.textContent=next?'Next ›':(active[mode]?'‹ 2/2':'1/2 ›');
+  roundButton.classList.toggle('next',next);
+  roundButton.setAttribute('aria-label',active[mode]?'Round 2, return to round 1':'Round 1, go to round 2');
+  try{
+    localStorage.setItem(storage+'.'+active[mode]+'.'+mode,JSON.stringify([...done]));
+    localStorage.setItem(storage,JSON.stringify({mode,active}));
+  }catch{}
 }
 function select(key){
-  points.clear();hint=-1;mode=key;
+  points.clear();hint=-1;mode=key;clearTimeout(timer);
+  const index=active[mode],round=rounds[index],ticket=++revision;
+  targets=round.targets;progress=records[index];
+  stage.setAttribute('aria-label',round.name);
+  stage.classList.add('loading');
+  const images=frames.map((frame,i)=>{
+    const img=frame.querySelector('img');
+    const src=round.prefix+(i?'-B.png':'-A.png');
+    if(img.getAttribute('src')!==src)img.src=src;
+    if(!i)img.alt=round.alt;
+    return img;
+  });
+  function ready(){
+    if(ticket===revision && images.every(img=>img.complete && img.naturalWidth===1536))
+      stage.classList.remove('loading');
+  }
+  images.forEach(img=>{img.onload=ready});
+  ready();
   for(const k of Object.keys(targets))$('#'+k).setAttribute('aria-pressed',String(k===key));
   frames[1].hidden=mode==='hunt';
   list.hidden=mode==='spot';
@@ -113,7 +162,7 @@ function pair(){
 }
 for(const f of frames){
   f.onpointerdown=e=>{
-    if(e.button!==0||progress[mode].size===targets[mode].length)return;
+    if(stage.classList.contains("loading")||e.button!==0||progress[mode].size===targets[mode].length)return;
     f.setPointerCapture(e.pointerId);
     points.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,f});
     if(points.size>1)for(const p of points.values())p.moved=true;

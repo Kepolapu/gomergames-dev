@@ -73,3 +73,22 @@ output{white-space:nowrap}
   nav button{padding-inline:10px;font-size:13px}
   output{font-size:14px}
 }
+
+#round{padding:0 10px;font-size:15px;white-space:nowrap;color:#ffd478}
+#round.next{background:#ffd478;color:#102d38}
+#stage.loading .scene{visibility:hidden}
+#stage.loading{cursor:progress}
+@media(max-height:500px) and (orientation:landscape){
+  #round{min-width:40px;padding-inline:4px;font-size:13px}
+  footer{gap:2px}
+}
+@media(max-height:500px) and (orientation:landscape) and (min-width:560px){
+  main:has(ul[hidden]){grid-template-columns:1fr 265px}
+  ul[hidden]+footer #fit{width:44px}
+  ul[hidden]+footer button{min-width:40px}
+  ul[hidden]+footer #round{min-width:48px}
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:650px){
+  h1{font-size:19px}
+  nav button{padding-inline:8px}
+}

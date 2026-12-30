@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>Find · Gomer Games Dev</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="find.css">
+<script defer src="find.js"></script>
+</head>
+<body>
+<main>
+<header>
+<h1>Find<span>.</span></h1>
+<nav aria-label="Mode"><button id="spot" aria-pressed="true">Spot Five</button><button id="hunt" aria-pressed="false">Find Eight</button></nav>
+<output aria-live="polite">0 / 5</output>
+</header>
+<section id="stage" aria-label="Tidal Post Office" tabindex="0">
+<div class="frame"><div class="scene"><img src="Tidal-A.png" draggable="false" alt="Otter at a seaside post office"></div></div>
+<div class="frame"><div class="scene"><img src="Tidal-B.png" draggable="false" alt="The same scene with five changes"></div></div>
+</section>
+<ul hidden aria-label="Objects to find"></ul>
+<footer>
+<button id="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg></button>
+<div id="zoom">
+<button id="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="fit" aria-label="Fit image">1×</button>
+<button id="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+</div>
+<strong hidden role="status">✓ Complete!</strong>
+<button id="reset" aria-label="Restart this mode"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+</footer>
+</main>
+<dialog><form method="dialog"><h2>Restart?</h2><button value="no" autofocus>Cancel</button> <button value="yes">Restart</button></form></dialog>
+</body></html>

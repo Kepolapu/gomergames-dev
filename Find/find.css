@@ -79,3 +79,7 @@ output{white-space:nowrap}
   h1{font-size:19px}
 }
 header b{font-size:clamp(13px,3.7vw,17px);font-weight:600}
+
+#stage{position:relative}
+#loadStatus{position:absolute;display:grid;justify-items:center;gap:12px;text-align:center}
+#retry{padding:0 22px;background:#ffd478;color:#102d38}

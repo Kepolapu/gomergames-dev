@@ -3,20 +3,6 @@
 const $ = s => document.querySelector(s);
 const frames = [...document.querySelectorAll('.frame')];
 const stage = $('#stage'), dialog = $('dialog');
-const rounds = [
-  {name:"Tidal Post Office",prefix:"Tidal",
-   alt:"Otter at a seaside post office",
-   targets:[[444,245,56],[1411,361,119],[710,451,54],[433,803,51],[846,866,145]]},
-  {name:"Orchard Picnic",prefix:"Orchard",
-   alt:"Squirrel playing music at an autumn picnic",
-   targets:[[265,258,31],[703,166,49],[695,663,56],[1164,693,89],[843,795,112]]},
-  {name:"Snowfall Bakery",prefix:"Bakery",
-   alt:"A rabbit selling pastries in a snowy mountain village",
-   targets:[[175,205,99],[1438,88,77],[981,396,47],[1147,655,64],[630,895,66]]},
-  {name:"River Safari",prefix:"River",
-   alt:"A panda exploring a jungle river by canoe",
-   targets:[[221,404,178],[468,234,67],[1233,489,79],[859,694,58],[955,885,72]]}
-];
 function read(key) {
   try {return JSON.parse(localStorage.getItem(key))} catch {return null}
 }
@@ -53,7 +39,16 @@ function zoom(scale,u=.5,v=.5) {
   const k=clamp(scale,1,5)/z;
   camera(scale,u-(u-dx)*k,v-(v-dy)*k);
 }
+function cancelInput(){
+  const pending=[...points];
+  points.clear();pinch=null;
+  for(const [id,p] of pending)if(p.f.hasPointerCapture(id))p.f.releasePointerCapture(id);
+}
+window.addEventListener('resize',cancelInput);
+window.addEventListener('orientationchange',cancelInput);
+window.addEventListener('blur',cancelInput);
 function layout(){
+  cancelInput();
   const w=stage.clientWidth,h=stage.clientHeight;
   const side=Math.min((w-8)/2,h*1.5), stacked=Math.min(w,(h-8)*.75);
   const row=side>=stacked;
@@ -97,26 +92,63 @@ function render(){
     localStorage.setItem(storage,JSON.stringify({...saved,active:{...saved?.active,spot:active}}));
   }catch{}
 }
-function select(){
-  points.clear();hint=-1;clearTimeout(timer);
-  const index=active,round=rounds[index],ticket=++revision;
-  targets=round.targets;progress=records[index];
+const loadStatus=$('#loadStatus'),retry=$('#retry');
+let slow;
+retry.onclick=()=>select(true);
+function select(retrying=false){
+  cancelInput();hint=-1;clearTimeout(timer);clearTimeout(slow);
+  const round=rounds[active],ticket=++revision;
+  targets=round.targets;progress=records[active];
   stage.setAttribute('aria-label',round.name);
   stage.classList.add('loading');
+  loadStatus.hidden=retry.hidden=true;
+  camera();render();layout();
+  $('#reset').disabled=$('#hint').disabled=true;
+  function notice(message){
+    if(ticket!==revision)return;
+    clearTimeout(slow);
+    loadStatus.querySelector('span').textContent=message;
+    loadStatus.hidden=retry.hidden=false;
+  }
+  slow=setTimeout(()=>notice('Still loading…'),5000);
   const images=frames.map((frame,i)=>{
-    const img=frame.querySelector('img');
+    const old=frame.querySelector('img');
     const src=round.prefix+(i?'-B.png':'-A.png');
-    if(img.getAttribute('src')!==src)img.src=src;
-    if(!i)img.alt=round.alt;
+    if(old.dataset.file===src && valid(old))return old;
+    const img=new Image();
+    img.draggable=false;
+    img.alt=i?'The same scene with five changes':round.alt;
+    img.dataset.file=src;
+    img.onload=img.onerror=check;
+    old.onload=old.onerror=null;
+    old.removeAttribute('src');
+    old.replaceWith(img);
+    img.src=src+(retrying && location.protocol!=='file:'?'?retry='+Date.now():'');
     return img;
   });
-  function ready(){
-    if(ticket===revision && images.every(img=>img.complete && img.naturalWidth===1536))
-      stage.classList.remove('loading');
+  function valid(img){
+    return img.complete && img.naturalWidth===1536 && img.naturalHeight===1024;
   }
-  images.forEach(img=>{img.onload=ready});
-  ready();
-  camera();render();layout();
+  function check(){
+    if(ticket!==revision)return;
+    if(images.some(img=>img.complete&&!valid(img)))return notice('Image unavailable');
+    if(!images.every(valid))return;
+    clearTimeout(slow);
+    stage.classList.remove('loading');
+    loadStatus.hidden=retry.hidden=true;
+    $('#reset').disabled=$('#hint').disabled=false;
+  }
+  check();
+}
+// Prefer a real shape edge over a neighboring target's touch tolerance.
+// Only allow subpixel rounding slack beyond the supplemental scanlines.
+function edgeHit(x,y,px){
+  let best=-1, distance=Math.min(5,1.45/px)+0.71;
+  for(const [i,row,left,right] of edgeSpans[rounds[active].prefix]||[]){
+    const d=Math.hypot(x-clamp(x,left,right),y-row);
+    if(d<distance){distance=d;best=i}
+  }
+  return best;
 }
 function tap(f,e){
   const b=f.getBoundingClientRect();
@@ -126,7 +158,8 @@ function tap(f,e){
   const px=b.width*z/1536;
   // Bound enlarged tap areas by half the nearest center distance.
   const all=targets;
-  const hit=all.findIndex(([cx,cy,r],i)=>{
+  const edge=edgeHit(x,y,px);
+  const hit=edge>=0?edge:all.findIndex(([cx,cy,r],i)=>{
     const limit=Math.min(...all.map(([a,b],j)=>i===j?Infinity:Math.hypot(a-cx,b-cy)/2));
     const radius=Math.min(limit,Math.max(19/px,r+5/px));
     return Math.hypot(x-cx,y-cy)<radius;
@@ -148,7 +181,7 @@ for(const f of frames){
   f.onpointerdown=e=>{
     if(stage.classList.contains("loading")||e.button!==0||progress.size===targets.length)return;
     f.setPointerCapture(e.pointerId);
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,f});
+    points.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,f,box:f.getBoundingClientRect(),z,dx,dy});
     if(points.size>1)for(const p of points.values())p.moved=true;
     if(points.size===2)pinch=pair();
   };
@@ -172,7 +205,10 @@ for(const f of frames){
   };
   f.onpointerup=e=>{
     const p=points.get(e.pointerId);points.delete(e.pointerId);
-    if(p&&!p.moved&&Math.hypot(p.x0-e.clientX,p.y0-e.clientY)<6)tap(f,e);
+    if(!p || p.f!==f || stage.classList.contains('loading'))return;
+    const b=f.getBoundingClientRect();
+    if(['x','y','width','height'].some(k=>b[k]!==p.box[k]) || z!==p.z || dx!==p.dx || dy!==p.dy)return;
+    if(!p.moved&&Math.hypot(p.x0-e.clientX,p.y0-e.clientY)<6)tap(f,e);
   };
   f.onpointercancel=f.onlostpointercapture=e=>points.delete(e.pointerId);
   f.onwheel=e=>{

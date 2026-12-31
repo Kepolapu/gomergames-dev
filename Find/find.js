@@ -1,5 +1,5 @@
 'use strict';
-// Coordinates and ring radii on a single 1536 × 1024 panel.
+// Coordinates and ring radii on a single 1536 Ã— 1024 panel.
 const $ = s => document.querySelector(s);
 const frames = [...document.querySelectorAll('.frame')];
 const stage = $('#stage'), dialog = $('dialog');
@@ -11,7 +11,7 @@ const picker=$('#style');
 const resume=read(storage);
 const oldIndex=read('gg.find.v2')?.active?.spot;
 const initial=sets.story.find(r=>r.legacyIndex===oldIndex);
-let style=resume==='print'?'print':'story',rounds=sets[style];
+let style=(resume==='print'||resume==='gouache')?resume:'story',rounds=sets[style];
 function startIndex(){
   const id=read(storage+'.last.'+style);
   return Math.max(0,rounds.findIndex(r=>r.id===(id??initial?.id)));
@@ -54,7 +54,7 @@ function camera(scale=1,x=0,y=0) {
   dy=clamp(y,1-z,0);
   for(const f of frames)
     f.firstElementChild.style.transform='translate('+dx*100+'%,'+dy*100+'%) scale('+z+')';
-  $('#fit').textContent=+z.toFixed(1)+'×';
+  $('#fit').textContent=+z.toFixed(1)+'Ã—';
   $('#in').disabled=z>=5;
   $('#out').disabled=z<=1;
   marks();
@@ -108,7 +108,7 @@ function render(){
   if(complete)camera(); else marks();
   const current=active+1;
   const next=complete && current<rounds.length;
-  roundButton.textContent=next?'Next ›':current+'/'+rounds.length+(rounds.length>1?' ›':'');
+  roundButton.textContent=next?'Next â€º':current+'/'+rounds.length+(rounds.length>1?' â€º':'');
   roundButton.classList.toggle('next',next);
   roundButton.setAttribute('aria-label','Round '+current+', go to round '+(current%rounds.length+1));
   roundButton.disabled=rounds.length===1;
@@ -133,7 +133,7 @@ function select(retrying=false){
     loadStatus.querySelector('span').textContent=message;
     loadStatus.hidden=retry.hidden=false;
   }
-  slow=setTimeout(()=>notice('Still loading…'),5000);
+  slow=setTimeout(()=>notice('Still loadingâ€¦'),5000);
   const images=frames.map((frame,i)=>{
     const old=frame.querySelector('img');
     const src=round.prefix+(i?'-B.png':'-A.png');

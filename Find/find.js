@@ -6,15 +6,39 @@ const stage = $('#stage'), dialog = $('dialog');
 function read(key) {
   try {return JSON.parse(localStorage.getItem(key))} catch {return null}
 }
-const storage='gg.find.v2';
-const legacy=read('gg.find.tidal.1');
-const saved=read(storage);
-const previous=saved?.active?.spot;
-let active=Number.isInteger(previous) && rounds[previous] ? previous : 0;
-const records=rounds.map((round,index)=>{
-  const ids=read(storage+'.'+index+'.spot') ?? (index===0?legacy?.spot:[]);
-  return new Set(Array.isArray(ids)?ids.filter(i=>Number.isInteger(i)&&round.targets[i]):[]);
-});
+const storage='gg.find.styles.v1';
+const picker=$('#style');
+const resume=read(storage);
+const oldIndex=read('gg.find.v2')?.active?.spot;
+const initial=sets.story.find(r=>r.legacyIndex===oldIndex);
+let style=resume==='print'?'print':'story',rounds=sets[style];
+function startIndex(){
+  const id=read(storage+'.last.'+style);
+  return Math.max(0,rounds.findIndex(r=>r.id===(id??initial?.id)));
+}
+let active=startIndex();
+picker.value=style;
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+const key=r=>storage+'.scene.'+r.id;
+const records=new Map();
+for(const r of Object.values(sets).flat()){
+  let ids=read(key(r));
+  if(!Array.isArray(ids)){
+    const old=Number.isInteger(r.legacyIndex)?read('gg.find.v2.'+r.legacyIndex+'.spot')??(r.legacyIndex===0?read('gg.find.tidal.1')?.spot:null):null;
+    ids=Array.isArray(old)?old.filter(i=>Number.isInteger(i)&&r.targetIds[i]).map(i=>r.targetIds[i]):[];
+    if(Array.isArray(old))put(key(r),[...new Set(ids)]);
+  }
+  records.set(r.id,new Set(ids.map(id=>r.targetIds.indexOf(id)).filter(i=>i>=0)));
+}
+function saveFinds(){
+  const r=rounds[active];
+  put(key(r),[...progress].map(i=>r.targetIds[i]));
+}
+picker.onchange=()=>{
+  if(!sets[picker.value]?.length){picker.value=style;return}
+  style=picker.value;rounds=sets[style];active=startIndex();select();
+};
+
 let targets,progress,revision=0;
 const roundButton=$('#round');
 roundButton.onclick=()=>{
@@ -84,13 +108,12 @@ function render(){
   if(complete)camera(); else marks();
   const current=active+1;
   const next=complete && current<rounds.length;
-  roundButton.textContent=next?'Next ›':current+'/'+rounds.length+' ›';
+  roundButton.textContent=next?'Next ›':current+'/'+rounds.length+(rounds.length>1?' ›':'');
   roundButton.classList.toggle('next',next);
   roundButton.setAttribute('aria-label','Round '+current+', go to round '+(current%rounds.length+1));
-  try{
-    localStorage.setItem(storage+'.'+active+'.spot',JSON.stringify([...done]));
-    localStorage.setItem(storage,JSON.stringify({...saved,active:{...saved?.active,spot:active}}));
-  }catch{}
+  roundButton.disabled=rounds.length===1;
+  put(storage,style);
+  put(storage+'.last.'+style,rounds[active].id);
 }
 const loadStatus=$('#loadStatus'),retry=$('#retry');
 let slow;
@@ -98,7 +121,7 @@ retry.onclick=()=>select(true);
 function select(retrying=false){
   cancelInput();hint=-1;clearTimeout(timer);clearTimeout(slow);
   const round=rounds[active],ticket=++revision;
-  targets=round.targets;progress=records[active];
+  targets=round.targets;progress=records.get(round.id);
   stage.setAttribute('aria-label',round.name);
   stage.classList.add('loading');
   loadStatus.hidden=retry.hidden=true;
@@ -166,7 +189,7 @@ function tap(f,e){
   });
   if(hit>=0){
     if(progress.has(hit))return;
-    progress.add(hit); hint=-1;render();
+    progress.add(hit);saveFinds(); hint=-1;render();
   }else{
     const m=document.createElement('i');m.className='miss';
     m.style.left=u*100+'%';m.style.top=v*100+'%';f.append(m);
@@ -226,7 +249,7 @@ $('#hint').onclick=()=>{
   hint=targets.findIndex((_,i)=>!progress.has(i));
   camera();timer=setTimeout(()=>{hint=-1;marks()},3200);
 };
-function restart(){progress.clear();select()}
+function restart(){progress.clear();saveFinds();select()}
 $('#reset').onclick=()=>{
   if(progress.size===targets.length||!progress.size)restart();
   else {dialog.returnValue='';dialog.showModal()};

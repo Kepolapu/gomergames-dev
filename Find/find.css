@@ -83,3 +83,8 @@ header b{font-size:clamp(13px,3.7vw,17px);font-weight:600}
 #stage{position:relative}
 #loadStatus{position:absolute;display:grid;justify-items:center;gap:12px;text-align:center}
 #retry{padding:0 22px;background:#ffd478;color:#102d38}
+
+.collection{display:grid;justify-items:center;gap:2px}
+#style{font:700 14px system-ui;background:#133c45;color:#ffdb8b;border:1px solid #739293;border-radius:8px;padding:4px 6px;width:164px;min-height:30px}
+header .collection b{font-size:12px}
+@media(max-height:400px){.collection{display:flex;gap:8px}header .collection b{display:none}}

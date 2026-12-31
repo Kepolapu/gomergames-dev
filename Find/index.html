@@ -7,15 +7,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <title>Find · Gomer Games Dev</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="find.css?v=9">
-<script defer src="levels.js?v=9"></script>
-<script defer src="find.js?v=9"></script>
+<link rel="stylesheet" href="find.css?v=styles1">
+<script defer src="levels.js?v=styles1"></script>
+<script defer src="find.js?v=styles1"></script>
 </head>
 <body>
 <main>
 <header>
 <h1>Find<span>.</span></h1>
-<b>Spot 5 differences</b>
+<div class="collection"><select id="style" aria-label="Art style"><option value="story">Storybook Craft</option><option value="print">Bold Screenprint</option><option value="gouache" disabled>Textured Gouache — Coming soon</option></select><b>Spot 5 differences</b></div>
 <output aria-live="polite">0 / 5</output>
 </header>
 <section id="stage" aria-label="Tidal Post Office" tabindex="0">

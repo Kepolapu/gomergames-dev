@@ -1,187 +1,21 @@
 'use strict';
 // Coordinates and ring radii on a single 1536 × 1024 panel.
-const tidal = {
-  spot: [[444,245,56],[1411,361,119],[710,451,54],[433,803,51],[846,866,145]],
-  hunt: [[269,106,62,"Net float"],[1414,99,80,"Cactus"],[343,300,41,"Cap badge"],[1114,298,39,"Red-roof cottage"],[1163,526,101,"Lantern"],[706,692,83,"Quill"],[136,893,107,"Crab"],[1391,837,97,"Starfish"]]
-};
 const $ = s => document.querySelector(s);
 const frames = [...document.querySelectorAll('.frame')];
-const stage = $('#stage'), list = $('ul'), dialog = $('dialog');
-const picnic = {
-  spot: [[265,258,31],[703,166,49],[695,663,56],[1164,693,89],[843,795,112]],
-  hunt: [[460,192,61,"Butterfly"],[527,314,55,"Windmill"],[479,600,56,"Mouse"],[710,509,84,"Sunflower"],[149,832,96,"Snail"],[338,750,115,"Boot"],[578,824,94,"Watermelon"],[1375,826,121,"Beach ball"]]
-};
+const stage = $('#stage'), dialog = $('dialog');
 const rounds = [
-  {name:'Tidal Post Office',prefix:'Tidal',alt:'Otter at a seaside post office',targets:tidal},
-  {name:'Orchard Picnic',prefix:'Orchard',alt:'Squirrel playing music at an autumn picnic',targets:picnic},
-  {
-    "name": "Snowfall Bakery",
-    "prefix": "Bakery",
-    "alt": "A rabbit selling pastries in a snowy mountain village",
-    "targets": {
-      "spot": [
-        [
-          175,
-          205,
-          99
-        ],
-        [
-          1438,
-          88,
-          77
-        ],
-        [
-          981,
-          396,
-          47
-        ],
-        [
-          1147,
-          655,
-          64
-        ],
-        [
-          630,
-          895,
-          66
-        ]
-      ],
-      "hunt": [
-        [
-          582,
-          263,
-          81,
-          "Bell"
-        ],
-        [
-          1301,
-          294,
-          49,
-          "Cable car"
-        ],
-        [
-          739,
-          389,
-          83,
-          "Lantern"
-        ],
-        [
-          564,
-          536,
-          62,
-          "Jam jar"
-        ],
-        [
-          1432,
-          589,
-          84,
-          "Bird"
-        ],
-        [
-          155,
-          894,
-          111,
-          "Gingerbread"
-        ],
-        [
-          1093,
-          905,
-          104,
-          "Gift"
-        ],
-        [
-          1343,
-          905,
-          127,
-          "Pretzel"
-        ]
-      ]
-    }
-  },
-  {
-    "name": "River Safari",
-    "prefix": "River",
-    "alt": "A panda exploring a jungle river by canoe",
-    "targets": {
-      "spot": [
-        [
-          221,
-          404,
-          178
-        ],
-        [
-          468,
-          234,
-          67
-        ],
-        [
-          1233,
-          489,
-          79
-        ],
-        [
-          859,
-          694,
-          58
-        ],
-        [
-          955,
-          885,
-          72
-        ]
-      ],
-      "hunt": [
-        [
-          235,
-          140,
-          131,
-          "Toucan"
-        ],
-        [
-          1121,
-          159,
-          122,
-          "Monkey"
-        ],
-        [
-          1438,
-          112,
-          98,
-          "Bananas"
-        ],
-        [
-          1300,
-          324,
-          87,
-          "Dragonfly"
-        ],
-        [
-          862,
-          409,
-          86,
-          "Binoculars"
-        ],
-        [
-          1405,
-          463,
-          60,
-          "Frog"
-        ],
-        [
-          217,
-          812,
-          137,
-          "Turtle"
-        ],
-        [
-          612,
-          843,
-          93,
-          "Fish"
-        ]
-      ]
-    }
-  }
+  {name:"Tidal Post Office",prefix:"Tidal",
+   alt:"Otter at a seaside post office",
+   targets:[[444,245,56],[1411,361,119],[710,451,54],[433,803,51],[846,866,145]]},
+  {name:"Orchard Picnic",prefix:"Orchard",
+   alt:"Squirrel playing music at an autumn picnic",
+   targets:[[265,258,31],[703,166,49],[695,663,56],[1164,693,89],[843,795,112]]},
+  {name:"Snowfall Bakery",prefix:"Bakery",
+   alt:"A rabbit selling pastries in a snowy mountain village",
+   targets:[[175,205,99],[1438,88,77],[981,396,47],[1147,655,64],[630,895,66]]},
+  {name:"River Safari",prefix:"River",
+   alt:"A panda exploring a jungle river by canoe",
+   targets:[[221,404,178],[468,234,67],[1233,489,79],[859,694,58],[955,885,72]]}
 ];
 function read(key) {
   try {return JSON.parse(localStorage.getItem(key))} catch {return null}
@@ -189,27 +23,17 @@ function read(key) {
 const storage='gg.find.v2';
 const legacy=read('gg.find.tidal.1');
 const saved=read(storage);
-let mode=(saved?.mode ?? legacy?.mode)==='hunt'?'hunt':'spot';
-const active={spot:0,hunt:0};
+const previous=saved?.active?.spot;
+let active=Number.isInteger(previous) && rounds[previous] ? previous : 0;
 const records=rounds.map((round,index)=>{
-  const record={};
-  for(const key of ['spot','hunt']){
-    // Fall back to the original save only if this slot has never been saved.
-    const ids=read(storage+'.'+index+'.'+key) ?? (index===0?legacy?.[key]:[]);
-    record[key]=new Set(Array.isArray(ids)?ids.filter(i=>Number.isInteger(i)&&round.targets[key][i]):[]);
-  }
-  return record;
+  const ids=read(storage+'.'+index+'.spot') ?? (index===0?legacy?.spot:[]);
+  return new Set(Array.isArray(ids)?ids.filter(i=>Number.isInteger(i)&&round.targets[i]):[]);
 });
-for(const key of Object.keys(active)){
-  const index=saved?.active?.[key];
-  if(Number.isInteger(index) && rounds[index])active[key]=index;
-  $('#'+key).onclick=()=>select(key);
-}
 let targets,progress,revision=0;
 const roundButton=$('#round');
 roundButton.onclick=()=>{
-  active[mode]=(active[mode]+1)%rounds.length;
-  select(mode);
+  active=(active+1)%rounds.length;
+  select();
 };
 const points = new Map();
 const clamp = (v,a,b)=>Math.max(a, Math.min(b,v));
@@ -233,7 +57,7 @@ function layout(){
   const w=stage.clientWidth,h=stage.clientHeight;
   const side=Math.min((w-8)/2,h*1.5), stacked=Math.min(w,(h-8)*.75);
   const row=side>=stacked;
-  width=Math.floor(mode==='hunt'?Math.min(w,h*1.5):Math.max(side,stacked));
+  width=Math.floor(Math.max(side,stacked));
   stage.style.flexDirection=row?'row':'column';
   for(const f of frames){
     f.style.width=width+'px';
@@ -245,8 +69,8 @@ function marks(){
   for(const f of frames){
     const scene=f.firstElementChild;
     scene.querySelectorAll('i').forEach(e=>e.remove());
-    targets[mode].forEach(([x,y,r],i)=>{
-      if(!progress[mode].has(i)&&hint!==i)return;
+    targets.forEach(([x,y,r],i)=>{
+      if(!progress.has(i)&&hint!==i)return;
       const ring=document.createElement('i');
       if(i===hint)ring.className='halo';
       const d=Math.max(21,2*r*width*z/1536)*(hint===i?1.5:1);
@@ -256,33 +80,26 @@ function marks(){
   }
 }
 function render(){
-  const done=progress[mode], total=targets[mode].length, complete=done.size===total;
+  const done=progress, total=targets.length, complete=done.size===total;
   $('output').textContent=done.size+' / '+total;
   $('strong').hidden=!complete;
   $('#zoom').hidden=complete;
   $('#hint').hidden=complete;
-  $('#reset').setAttribute('aria-label',complete?'Replay':'Restart this mode');
-  list.replaceChildren();
-  if(mode==='hunt')targets.hunt.forEach((t,i)=>{
-    const li=document.createElement('li');
-    li.textContent=t[3];
-    if(done.has(i)){li.className='found';li.setAttribute('aria-label',t[3]+' found')}
-    list.append(li);
-  });
+  $('#reset').setAttribute('aria-label',complete?'Replay':'Restart this round');
   if(complete)camera(); else marks();
-  const current=active[mode]+1;
+  const current=active+1;
   const next=complete && current<rounds.length;
   roundButton.textContent=next?'Next ›':current+'/'+rounds.length+' ›';
   roundButton.classList.toggle('next',next);
   roundButton.setAttribute('aria-label','Round '+current+', go to round '+(current%rounds.length+1));
   try{
-    localStorage.setItem(storage+'.'+active[mode]+'.'+mode,JSON.stringify([...done]));
-    localStorage.setItem(storage,JSON.stringify({mode,active}));
+    localStorage.setItem(storage+'.'+active+'.spot',JSON.stringify([...done]));
+    localStorage.setItem(storage,JSON.stringify({...saved,active:{...saved?.active,spot:active}}));
   }catch{}
 }
-function select(key){
-  points.clear();hint=-1;mode=key;clearTimeout(timer);
-  const index=active[mode],round=rounds[index],ticket=++revision;
+function select(){
+  points.clear();hint=-1;clearTimeout(timer);
+  const index=active,round=rounds[index],ticket=++revision;
   targets=round.targets;progress=records[index];
   stage.setAttribute('aria-label',round.name);
   stage.classList.add('loading');
@@ -299,9 +116,6 @@ function select(key){
   }
   images.forEach(img=>{img.onload=ready});
   ready();
-  for(const k of Object.keys(targets))$('#'+k).setAttribute('aria-pressed',String(k===key));
-  frames[1].hidden=mode==='hunt';
-  list.hidden=mode==='spot';
   camera();render();layout();
 }
 function tap(f,e){
@@ -311,15 +125,15 @@ function tap(f,e){
   const x=(u-dx)*1536/z,y=(v-dy)*1024/z;
   const px=b.width*z/1536;
   // Bound enlarged tap areas by half the nearest center distance.
-  const all=targets[mode];
+  const all=targets;
   const hit=all.findIndex(([cx,cy,r],i)=>{
     const limit=Math.min(...all.map(([a,b],j)=>i===j?Infinity:Math.hypot(a-cx,b-cy)/2));
     const radius=Math.min(limit,Math.max(19/px,r+5/px));
     return Math.hypot(x-cx,y-cy)<radius;
   });
   if(hit>=0){
-    if(progress[mode].has(hit))return;
-    progress[mode].add(hit); hint=-1;render();
+    if(progress.has(hit))return;
+    progress.add(hit); hint=-1;render();
   }else{
     const m=document.createElement('i');m.className='miss';
     m.style.left=u*100+'%';m.style.top=v*100+'%';f.append(m);
@@ -332,7 +146,7 @@ function pair(){
 }
 for(const f of frames){
   f.onpointerdown=e=>{
-    if(stage.classList.contains("loading")||e.button!==0||progress[mode].size===targets[mode].length)return;
+    if(stage.classList.contains("loading")||e.button!==0||progress.size===targets.length)return;
     f.setPointerCapture(e.pointerId);
     points.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,f});
     if(points.size>1)for(const p of points.values())p.moved=true;
@@ -363,7 +177,7 @@ for(const f of frames){
   f.onpointercancel=f.onlostpointercapture=e=>points.delete(e.pointerId);
   f.onwheel=e=>{
     e.preventDefault();
-    if(progress[mode].size===targets[mode].length)return;
+    if(progress.size===targets.length)return;
     const b=f.getBoundingClientRect();
     zoom(z*Math.exp(-e.deltaY*.002),(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);
   };
@@ -373,21 +187,21 @@ $('#out').onclick=()=>zoom(z/1.6);
 $('#fit').onclick=()=>camera();
 $('#hint').onclick=()=>{
   clearTimeout(timer);
-  hint=targets[mode].findIndex((_,i)=>!progress[mode].has(i));
+  hint=targets.findIndex((_,i)=>!progress.has(i));
   camera();timer=setTimeout(()=>{hint=-1;marks()},3200);
 };
-function restart(){progress[mode].clear();select(mode)}
+function restart(){progress.clear();select()}
 $('#reset').onclick=()=>{
-  if(progress[mode].size===targets[mode].length||!progress[mode].size)restart();
+  if(progress.size===targets.length||!progress.size)restart();
   else {dialog.returnValue='';dialog.showModal()};
 };
 dialog.onclose=()=>{if(dialog.returnValue==='yes')restart()};
 stage.onkeydown=e=>{
-  if(progress[mode].size===targets[mode].length)return;
+  if(progress.size===targets.length)return;
   const delta={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];
   if(delta){e.preventDefault();camera(z,dx+delta[0],dy+delta[1])}
   if(e.key==='+')zoom(z*1.6);
   if(e.key==='-')zoom(z/1.6);
 };
 new ResizeObserver(layout).observe(stage);
-select(mode);
+select();

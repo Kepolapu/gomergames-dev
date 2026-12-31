@@ -13,7 +13,175 @@ const picnic = {
 };
 const rounds = [
   {name:'Tidal Post Office',prefix:'Tidal',alt:'Otter at a seaside post office',targets:tidal},
-  {name:'Orchard Picnic',prefix:'Orchard',alt:'Squirrel playing music at an autumn picnic',targets:picnic}
+  {name:'Orchard Picnic',prefix:'Orchard',alt:'Squirrel playing music at an autumn picnic',targets:picnic},
+  {
+    "name": "Snowfall Bakery",
+    "prefix": "Bakery",
+    "alt": "A rabbit selling pastries in a snowy mountain village",
+    "targets": {
+      "spot": [
+        [
+          175,
+          205,
+          99
+        ],
+        [
+          1438,
+          88,
+          77
+        ],
+        [
+          981,
+          396,
+          47
+        ],
+        [
+          1147,
+          655,
+          64
+        ],
+        [
+          630,
+          895,
+          66
+        ]
+      ],
+      "hunt": [
+        [
+          582,
+          263,
+          81,
+          "Bell"
+        ],
+        [
+          1301,
+          294,
+          49,
+          "Cable car"
+        ],
+        [
+          739,
+          389,
+          83,
+          "Lantern"
+        ],
+        [
+          564,
+          536,
+          62,
+          "Jam jar"
+        ],
+        [
+          1432,
+          589,
+          84,
+          "Bird"
+        ],
+        [
+          155,
+          894,
+          111,
+          "Gingerbread"
+        ],
+        [
+          1093,
+          905,
+          104,
+          "Gift"
+        ],
+        [
+          1343,
+          905,
+          127,
+          "Pretzel"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "River Safari",
+    "prefix": "River",
+    "alt": "A panda exploring a jungle river by canoe",
+    "targets": {
+      "spot": [
+        [
+          221,
+          404,
+          178
+        ],
+        [
+          468,
+          234,
+          67
+        ],
+        [
+          1233,
+          489,
+          79
+        ],
+        [
+          859,
+          694,
+          58
+        ],
+        [
+          955,
+          885,
+          72
+        ]
+      ],
+      "hunt": [
+        [
+          235,
+          140,
+          131,
+          "Toucan"
+        ],
+        [
+          1121,
+          159,
+          122,
+          "Monkey"
+        ],
+        [
+          1438,
+          112,
+          98,
+          "Bananas"
+        ],
+        [
+          1300,
+          324,
+          87,
+          "Dragonfly"
+        ],
+        [
+          862,
+          409,
+          86,
+          "Binoculars"
+        ],
+        [
+          1405,
+          463,
+          60,
+          "Frog"
+        ],
+        [
+          217,
+          812,
+          137,
+          "Turtle"
+        ],
+        [
+          612,
+          843,
+          93,
+          "Fish"
+        ]
+      ]
+    }
+  }
 ];
 function read(key) {
   try {return JSON.parse(localStorage.getItem(key))} catch {return null}
@@ -33,13 +201,14 @@ const records=rounds.map((round,index)=>{
   return record;
 });
 for(const key of Object.keys(active)){
-  if(saved?.active?.[key]===1)active[key]=1;
+  const index=saved?.active?.[key];
+  if(Number.isInteger(index) && rounds[index])active[key]=index;
   $('#'+key).onclick=()=>select(key);
 }
 let targets,progress,revision=0;
 const roundButton=$('#round');
 roundButton.onclick=()=>{
-  active[mode]=1-active[mode];
+  active[mode]=(active[mode]+1)%rounds.length;
   select(mode);
 };
 const points = new Map();
@@ -101,10 +270,11 @@ function render(){
     list.append(li);
   });
   if(complete)camera(); else marks();
-  const next=complete && active[mode]===0;
-  roundButton.textContent=next?'Next ›':(active[mode]?'‹ 2/2':'1/2 ›');
+  const current=active[mode]+1;
+  const next=complete && current<rounds.length;
+  roundButton.textContent=next?'Next ›':current+'/'+rounds.length+' ›';
   roundButton.classList.toggle('next',next);
-  roundButton.setAttribute('aria-label',active[mode]?'Round 2, return to round 1':'Round 1, go to round 2');
+  roundButton.setAttribute('aria-label','Round '+current+', go to round '+(current%rounds.length+1));
   try{
     localStorage.setItem(storage+'.'+active[mode]+'.'+mode,JSON.stringify([...done]));
     localStorage.setItem(storage,JSON.stringify({mode,active}));
